@@ -18,8 +18,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _emailController.text = 'admin@admin.com';
-    _passwordController.text = 'password';
+    _emailController.text = '';
+    _passwordController.text = '';
   }
 
   Future<void> _login() async {
@@ -137,12 +137,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: _isLoading
                         ? const CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          )
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
+                    )
                         : const Text(
-                            'Sign In',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                      'Sign In',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                   const SizedBox(height: 30),
                   TextButton(

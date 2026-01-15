@@ -16,8 +16,20 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _companyNameController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void dispose() {
+    _firstnameController.dispose();
+    _lastnameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _companyNameController.dispose();
+    super.dispose();
+  }
 
   Future<void> _signup() async {
     setState(() {
@@ -40,29 +52,39 @@ class _SignupScreenState extends State<SignupScreen> {
         _lastnameController.text,
         _emailController.text,
         _passwordController.text,
+        _companyNameController.text,
       );
+
+      if (!mounted) return;
 
       // Check if signup was successful
       if (result.containsKey('message') &&
           result['message'].startsWith('signup successful')) {
-        if (mounted) {
-          Navigator.pushReplacementNamed(context, '/login');
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Account created successfully! Redirecting to login...',
+            ),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pushReplacementNamed(context, '/login');
       } else {
         // If there is an error message, display it
         setState(() {
           _errorMessage = result['message'] ?? 'An unknown error occurred.';
+          _isLoading = false;
         });
       }
     } catch (e) {
-      setState(() {
-        _errorMessage = 'An unexpected error occurred: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'An unexpected error occurred: $e';
+          _isLoading = false;
+        });
+      }
     }
-
-    setState(() {
-      _isLoading = false;
-    });
   }
 
   @override
@@ -90,15 +112,53 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 30),
                   if (_errorMessage != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 15.0),
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Colors.red),
-                        textAlign: TextAlign.center,
+                      padding: const EdgeInsets.only(bottom: 20.0),
+                      child: Container(
+                        padding: const EdgeInsets.all(12.0),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          borderRadius: BorderRadius.circular(8.0),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onErrorContainer,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _errorMessage = null;
+                                });
+                              },
+                              child: Icon(
+                                Icons.close,
+                                color: Theme.of(context).colorScheme.error,
+                                size: 20,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   TextFormField(
                     controller: _firstnameController,
+                    enabled: !_isLoading,
                     decoration: InputDecoration(
                       hintText: 'First Name',
                       filled: true,
@@ -112,6 +172,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _lastnameController,
+                    enabled: !_isLoading,
                     decoration: InputDecoration(
                       hintText: 'Last Name',
                       filled: true,
@@ -125,6 +186,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _emailController,
+                    enabled: !_isLoading,
                     decoration: InputDecoration(
                       hintText: 'Email',
                       filled: true,
@@ -137,7 +199,22 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
+                    controller: _companyNameController,
+                    enabled: !_isLoading,
+                    decoration: InputDecoration(
+                      hintText: 'Company Name',
+                      filled: true,
+                      fillColor: Colors.grey[200],
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  TextFormField(
                     controller: _passwordController,
+                    enabled: !_isLoading,
                     obscureText: true,
                     decoration: InputDecoration(
                       hintText: 'Password',
@@ -152,6 +229,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _confirmPasswordController,
+                    enabled: !_isLoading,
                     obscureText: true,
                     decoration: InputDecoration(
                       hintText: 'Confirm Password',
@@ -163,32 +241,49 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
                     ),
                   ),
-                  // Display error message if it exists
-
                   const SizedBox(height: 30),
                   ElevatedButton(
                     onPressed: _isLoading ? null : _signup,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
+                      backgroundColor: _isLoading
+                          ? Colors.blue.shade300
+                          : Colors.blue,
                       minimumSize: const Size(double.infinity, 50),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10.0),
                       ),
                     ),
                     child: _isLoading
-                        ? const CircularProgressIndicator(
+                        ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: const [
+                        SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
                             valueColor: AlwaysStoppedAnimation<Color>(
                               Colors.white,
                             ),
-                          )
-                        : const Text(
-                            'Sign Up',
-                            style: TextStyle(color: Colors.white),
+                            strokeWidth: 2,
                           ),
+                        ),
+                        SizedBox(width: 10),
+                        Text(
+                          'Creating Account...',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    )
+                        : const Text(
+                      'Sign Up',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                   const SizedBox(height: 30),
                   TextButton(
-                    onPressed: () {
+                    onPressed: _isLoading
+                        ? null
+                        : () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -196,9 +291,11 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       'Already have an account? Sign in',
-                      style: TextStyle(color: Colors.black),
+                      style: TextStyle(
+                        color: _isLoading ? Colors.grey : Colors.black,
+                      ),
                     ),
                   ),
                 ],

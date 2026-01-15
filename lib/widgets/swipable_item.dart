@@ -17,7 +17,8 @@ class SwipeableReceiptCard extends StatefulWidget {
   State<SwipeableReceiptCard> createState() => _SwipeableReceiptCardState();
 }
 
-class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with SingleTickerProviderStateMixin {
+class _SwipeableReceiptCardState extends State<SwipeableReceiptCard>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _offsetAnimation;
   double _dragExtent = 0.0;
@@ -34,10 +35,7 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
       begin: Offset.zero,
       // Inverted swipe: slide card to the RIGHT to reveal left action
       end: const Offset(0.3, 0.0),
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
   }
 
   @override
@@ -88,7 +86,6 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return GestureDetector(
       onHorizontalDragStart: _handleDragStart,
@@ -103,14 +100,15 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
               padding: const EdgeInsets.only(left: 24),
               child: AnimatedBuilder(
                 animation: _controller,
-                builder: (context, child) => Opacity(
-                  opacity: _controller.value,
-                  child: child,
-                ),
+                builder: (context, child) =>
+                    Opacity(opacity: _controller.value, child: child),
                 child: GestureDetector(
                   onTap: _handleDelete,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.error,
                       borderRadius: BorderRadius.circular(12),
@@ -127,7 +125,10 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
           ),
           SlideTransition(
             position: _offsetAnimation,
-            child: ReceiptListItem(receipt: widget.receipt, index: widget.index),
+            child: ReceiptListItem(
+              receipt: widget.receipt,
+              index: widget.index,
+            ),
           ),
         ],
       ),
@@ -151,9 +152,7 @@ class ReceiptListItem extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final dateFormatter = DateFormat('yyyy-MM-dd');
 
-    final cardBg = isDark
-        ? const Color(0xFF1E2430)
-        : const Color(0xFFFAFBFC);
+    final cardBg = isDark ? const Color(0xFF1E2430) : const Color(0xFFFAFBFC);
     final borderColor = isDark
         ? const Color(0xFF2A3340)
         : const Color(0xFFE8EDF2);
@@ -204,11 +203,7 @@ class ReceiptListItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Icon(
-            Icons.chevron_right,
-            color: textSecondary,
-            size: 24,
-          ),
+          Icon(Icons.chevron_right, color: textSecondary, size: 24),
         ],
       ),
     );

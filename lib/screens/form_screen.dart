@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mobile_app/schema/category.dart';
+import 'package:mobile_app/schema/receipt.dart';
+import 'package:mobile_app/schema/supplier.dart';
+import 'package:mobile_app/services/invoice_service.dart';
 import 'package:provider/provider.dart';
 import 'dart:developer' as developer;
 
-import '../data/data_scanned_database.dart';
+import '../widgets/skeletons/form_skeleton.dart';
+
 
 class FormScreen extends StatefulWidget {
   const FormScreen({super.key});
@@ -25,41 +30,44 @@ class _FormScreenState extends State<FormScreen> {
   final _paymentMethodController = TextEditingController();
   final _notesController = TextEditingController();
   final _referenceMobileMoney = TextEditingController();
-  final _tvaController = TextEditingController();
+  final _vatController = TextEditingController();
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   final _form = GlobalKey<FormState>();
+  late InvoiceService _invoiceService;
   DateTime? selectedDate;
   int? id;
-
+  late List<String> categories;
+  late List<String> suppliers;
   String netAmount = '';
   List<String> options = ['16%', '5%', '8%', '0%'];
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
-
+    categories = [];
+    suppliers = [];
     _totalController.addListener(() {
-      if (_tvaController.text != '' && _totalController.text != '') {
+      if (_vatRateController.text != '' && _totalController.text != '') {
         dynamic total = double.parse(_totalController.text);
         dynamic tva =
-            double.parse(_tvaController.text.replaceAll('%', '')) * 0.01;
+            double.parse(_vatRateController.text.replaceAll('%', '')) * 0.01;
         dynamic netAmount =
             ((total / (1 + tva)) * 100).truncateToDouble() / 100;
         _netAmountController.text = netAmount.toString();
         _vatRateController.text = (total - netAmount).toStringAsFixed(2);
       }
-      // You can also call setState() here if needed
     });
 
-    _tvaController.addListener(() {
-      if (_tvaController.text != '' && _totalController.text != '') {
+    _vatRateController.addListener(() {
+      if (_vatRateController.text != '' && _totalController.text != '') {
         dynamic total = double.parse(_totalController.text);
         dynamic tva =
-            double.parse(_tvaController.text.replaceAll('%', '')) * 0.01;
+            double.parse(_vatRateController.text.replaceAll('%', '')) * 0.01;
         dynamic netAmount =
             ((total / (1 + tva)) * 100).truncateToDouble() / 100;
         _netAmountController.text = netAmount.toString();
-        _vatRateController.text = (total - netAmount).toStringAsFixed(2);
+        _vatController.text = (total - netAmount).toStringAsFixed(2);
       }
     });
   }
@@ -73,149 +81,194 @@ class _FormScreenState extends State<FormScreen> {
     );
     if (picked != null) {
       setState(() {
-        selectedDate = picked; //DateFormat('yyyy/MM/dd').format(picked);
+        selectedDate = picked;
         _dateController.text = DateFormat('yyyy/MM/dd').format(picked);
       });
     }
   }
 
-@override
-void didChangeDependencies() {
-  super.didChangeDependencies();
-  final args = ModalRoute.of(context)?.settings.arguments as Map?;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
 
-  if (args != null) {
-    id = double.tryParse(args['id']?.toString() ?? '')?.toInt();
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    _invoiceService = Provider.of<InvoiceService>(context, listen: false);
 
-    final rawVat = args['tva']?.toString();
-    if (rawVat != null) {
-      String formattedVat = rawVat.contains('%') ? rawVat : '$rawVat%';
-      if (!options.contains(formattedVat)) {
-        options.insert(0, formattedVat);
-      }
-      _tvaController.text = formattedVat;
+    if (categories.isEmpty && suppliers.isEmpty) {
+      _invoiceService.getFormMetadata()?.then((data) {
+        if (mounted) {
+          setState(() {
+            suppliers = data?['suppliers']
+                .toList()
+                .map((supplierJson) => supplierJson['name'] as String)
+                .whereType<String>()
+                .toList();
+            categories = data?['categories']
+                .toList()
+                .map((categoryJson) => categoryJson['name'])
+                .whereType<String>()
+                .toList();
+            _isLoading = false;
+          });
+        }
+      });
     }
 
-    final rawDate = args['date']?.toString();
-    if (rawDate != null) {
-      try {
-        selectedDate ??= DateFormat('yyyy/MM/dd').parseStrict(rawDate);
-        _dateController.text = DateFormat('yyyy/MM/dd').format(selectedDate!);
-      } catch (e, s) {
-        developer.log('Date parse error', name: 'form_screen', error: e, stackTrace: s);
-      }
-    }
+    if (args != null) {
+      id = double.tryParse(args['id']?.toString() ?? '')?.toInt();
 
-    _traderSystemInvoiceNumber.text = args['traderSystemInvoiceNumber'] ?? '';
-    _controlInvoiceNumber.text = args['controlInvoiceNumber'] ?? '';
-    _totalController.text = args['total'] ?? '';
-    _vatRateController.text = args['vatRate'] ?? '';
-    _netAmountController.text = args['netAmount'] ?? '';
-    _supplierController.text = args['supplier'] ?? '';
-    _categoryController.text = args['category'] ?? '';
-    _notesController.text = args['notes'] ?? '';
-    _currencyController.text = args['currency'] ?? '';
-    _paymentMethodController.text = args['paymentMethod'] ?? '';
+      final rawVat = args['tva']?.toString();
+      if (rawVat != null) {
+        String formattedVat = rawVat.contains('%') ? rawVat : '$rawVat%';
+        if (!options.contains(formattedVat)) {
+          options.insert(0, formattedVat);
+        }
+        _vatRateController.text = formattedVat;
+      }
+
+      final rawDate = args['date']?.toString();
+      if (rawDate != null) {
+        try {
+          selectedDate ??= DateFormat('yyyy/MM/dd').parseStrict(rawDate);
+          _dateController.text = DateFormat('yyyy/MM/dd').format(selectedDate!);
+        } catch (e, s) {
+          developer.log(
+            'Date parse error',
+            name: 'form_screen',
+            error: e,
+            stackTrace: s,
+          );
+        }
+      }
+
+      _traderSystemInvoiceNumber.text = args['traderSystemInvoiceNumber'] ?? '';
+      _controlInvoiceNumber.text = args['controlInvoiceNumber'] ?? '';
+      _totalController.text = args['total'] ?? '';
+      _vatRateController.text = args['vatRate'] ?? '';
+      _netAmountController.text = args['netAmount'] ?? '';
+      _supplierController.text = args['supplier'] ?? '';
+      _categoryController.text = args['category'] ?? '';
+      _notesController.text = args['notes'] ?? '';
+      _currencyController.text = args['currency'] ?? '';
+      _paymentMethodController.text = args['paymentMethod'] ?? '';
+    }
   }
-}
 
   Future<void> handleSave() async {
     if (_form.currentState!.validate()) {
       final controlInvoiceNumber = _controlInvoiceNumber.text.trim();
       final traderSystemInvoiceNumber = _traderSystemInvoiceNumber.text.trim();
-      final date = _dateController.text.trim().replaceAll('-', '/');
+      final date = DateFormat('yyyy/MM/dd').parse(_dateController.text.trim());
       final supplierName = _supplierController.text.trim();
       final netAmount = _netAmountController.text.toString().trim();
-      final tva = _tvaController.text.toString().trim();
-      final vatRate = _vatRateController.text.toString().trim();
+      final vatRate = _vatRateController.text.toString().trim().replaceAll(
+        '%',
+        '',
+      );
       final total = _totalController.text.toString().trim();
       final currency = _currencyController.text.trim();
       final category = _categoryController.text.trim();
       final paymentMethod = _paymentMethodController.text.trim();
       final notes = _notesController.text.trim();
       final referenceMobileMoney = _referenceMobileMoney.text.trim();
-      try {
-        final provider = Provider.of<HiveProvider>(context, listen: false);
-        if (id == null) {
-          await provider.addData(
-            date,
-            controlInvoiceNumber,
-            traderSystemInvoiceNumber,
-            supplierName,
-            netAmount,
-            currency,
-            tva,
-            vatRate,
-            total,
-            category,
-            paymentMethod,
-            referenceMobileMoney,
-            notes,
-          );
+      final promise = id != null
+          ? _invoiceService.updateInvoice(
+        Receipt(
+          id: id,
+          controlledInvoiceNumber: controlInvoiceNumber,
+          traderSystemInvoiceNumber: traderSystemInvoiceNumber,
+          dateInvoice: date,
+          supplier: Supplier(name: supplierName),
+          totalAmount: double.tryParse(total)!,
+          vat: double.tryParse(_vatController.text.trim())!,
+          vatRate: double.tryParse(vatRate)!,
+          netAmount: double.tryParse(netAmount)!,
+          currency: currency,
+          category: Category(name: category),
+          notes: notes.toString(),
+          mPesaReference: referenceMobileMoney,
+          paymentMethod: paymentMethod,
+        ),
+      )
+          : _invoiceService.createInvoice(
+        Receipt(
+          controlledInvoiceNumber: controlInvoiceNumber,
+          traderSystemInvoiceNumber: traderSystemInvoiceNumber,
+          dateInvoice: date,
+          supplier: Supplier(name: supplierName),
+          totalAmount: double.tryParse(total)!,
+          vat: double.tryParse(_vatController.text.trim())!,
+          vatRate: double.tryParse(vatRate)!,
+          netAmount: double.tryParse(netAmount)!,
+          currency: currency,
+          category: Category(name: category),
+          notes: notes.toString(),
+          mPesaReference: referenceMobileMoney,
+          paymentMethod: paymentMethod,
+        ),
+      );
+      promise.then((data) {
+        if (data!['status'] != null) {
+          if (mounted) {
+            showDialog(
+              context: context,
+              builder: (_) => const AlertDialog(
+                title: Text('Error'),
+                content: Text('An error occurred while saving the data.'),
+              ),
+            );
+          }
         } else {
-          await provider.updateData(
-            id!.toString(),
-            date,
-            controlInvoiceNumber,
-            traderSystemInvoiceNumber,
-            supplierName,
-            netAmount,
-            currency,
-            tva,
-            vatRate,
-            total,
-            category,
-            paymentMethod,
-            referenceMobileMoney,
-            notes,
-          );
+          _dateController.clear();
+          _supplierController.clear();
+          _netAmountController.clear();
+          _vatRateController.clear();
+          _totalController.clear();
+          _vatController.clear();
+          _currencyController.clear();
+          _categoryController.clear();
+          _paymentMethodController.clear();
+          _notesController.clear();
+          if (mounted) {
+            Navigator.of(context).pushNamed('/list');
+          }
         }
-        if (!mounted) return;
-        Navigator.of(context).pushNamed('/list');
-        _dateController.clear();
-        _supplierController.clear();
-        _netAmountController.clear();
-        _vatRateController.clear();
-        _totalController.clear();
-        _currencyController.clear();
-        _categoryController.clear();
-        _paymentMethodController.clear();
-        _notesController.clear();
-        _tvaController.clear();
-      } catch (e, s) {
-        if (!mounted) return;
-        developer.log(
-          'Error saving form',
-          name: 'form_screen.handleSave',
-          error: e,
-          stackTrace: s,
-        );
-        showDialog(
-          context: context,
-          builder: (_) => const AlertDialog(
-            title: Text('Error'),
-            content: Text('An error occurred while saving the data.'),
-          ),
-        );
-      }
+      });
     }
   }
 
+  @override
+  void dispose() {
+    _controlInvoiceNumber.dispose();
+    _traderSystemInvoiceNumber.dispose();
+    _dateController.dispose();
+    _supplierController.dispose();
+    _netAmountController.dispose();
+    _currencyController.dispose();
+    _vatRateController.dispose();
+    _totalController.dispose();
+    _categoryController.dispose();
+    _paymentMethodController.dispose();
+    _notesController.dispose();
+    _referenceMobileMoney.dispose();
+    super.dispose();
+  }
+
   Widget buildInputField(
-    String label,
-    TextEditingController controller, {
-    TextInputType keyboardType = TextInputType.text,
-    bool readOnly = false,
-    VoidCallback? onTap,
-    bool required = false,
-  }) {
+      String label,
+      TextEditingController controller, {
+        TextInputType keyboardType = TextInputType.text,
+        bool readOnly = false,
+        VoidCallback? onTap,
+        bool required = false,
+      }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label),
         const SizedBox(height: 4),
         SizedBox(
-          height: 60, // Reserve space for error message
+          height: 60,
           child: TextFormField(
             controller: controller,
             keyboardType: keyboardType,
@@ -233,9 +286,6 @@ void didChangeDependencies() {
             decoration: InputDecoration(
               filled: true,
               fillColor: Colors.grey[300],
-              helperText: readOnly && controller.text.trim() == ''
-                  ? 'this field is in read only mode'
-                  : '',
               errorStyle: const TextStyle(height: 0.9, fontSize: 12),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -254,11 +304,11 @@ void didChangeDependencies() {
   }
 
   Widget buildAutocompleteField(
-    String label,
-    TextEditingController controller,
-    List<String> options, {
-    bool required = false,
-  }) {
+      String label,
+      TextEditingController controller,
+      List<String> options, {
+        bool required = false,
+      }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -282,34 +332,34 @@ void didChangeDependencies() {
             displayStringForOption: (String option) => option,
             fieldViewBuilder:
                 (context, textEditingController, focusNode, onFieldSubmitted) {
-                  if (textEditingController.text != controller.text) {
-                    textEditingController.text = controller.text;
-                    options.add(controller.text);
+              if (textEditingController.text != controller.text) {
+                textEditingController.text = controller.text;
+                options.add(controller.text);
+              }
+              return TextFormField(
+                controller: textEditingController,
+                focusNode: focusNode,
+                validator: (value) {
+                  if (required && (value == null || value.trim().isEmpty)) {
+                    return 'This field is required';
                   }
-                  return TextFormField(
-                    controller: textEditingController,
-                    focusNode: focusNode,
-                    validator: (value) {
-                      if (required && (value == null || value.trim().isEmpty)) {
-                        return 'This field is required';
-                      }
-                      return null;
-                    },
-                    style: const TextStyle(height: 0.7),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: Colors.grey[300],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 18,
-                      ),
-                    ),
-                  );
+                  return null;
                 },
+                style: const TextStyle(height: 0.7),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: Colors.grey[300],
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: BorderSide.none,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 18,
+                  ),
+                ),
+              );
+            },
             optionsViewBuilder: (context, onSelected, options) {
               return Align(
                 alignment: Alignment.topLeft,
@@ -341,34 +391,38 @@ void didChangeDependencies() {
   }
 
   Widget buildDropdownField(
-    String label,
-    TextEditingController controller,
-    List<String> options, {
-    String placeholder = 'Select an option',
-    ValueChanged<String?>? onChanged,
-    bool required = false,
-  }) {
+      String label,
+      TextEditingController controller,
+      List<String> options, {
+        String placeholder = 'Select an option',
+        ValueChanged<String?>? onChanged,
+        bool required = false,
+      }) {
     return StatefulBuilder(
       builder: (context, setState) {
         String? selectedValue = options.contains(controller.text)
             ? controller.text
             : null;
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label),
+            Text(label, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 4),
             SizedBox(
-              height: 60, // Reserve space for error message
+              height: 60,
               child: DropdownButtonFormField<String>(
                 initialValue: selectedValue,
+                isExpanded: true,
                 hint: Text(
                   placeholder,
                   style: const TextStyle(color: Colors.grey),
+                  overflow: TextOverflow.ellipsis,
                 ),
                 items: options.map((value) {
-                  return DropdownMenuItem(value: value, child: Text(value));
+                  return DropdownMenuItem(
+                    value: value,
+                    child: Text(value, overflow: TextOverflow.ellipsis),
+                  );
                 }).toList(),
                 onChanged: (value) {
                   setState(() {
@@ -389,7 +443,6 @@ void didChangeDependencies() {
                   filled: true,
                   fillColor: Colors.grey[300],
                   helperText: ' ',
-                  // Prevent layout shift
                   errorStyle: const TextStyle(height: 0.9, fontSize: 12),
                   contentPadding: const EdgeInsets.symmetric(
                     vertical: -1,
@@ -401,7 +454,7 @@ void didChangeDependencies() {
                   ),
                 ),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 16,
                   height: 0.5,
                   color: Colors.black,
                 ),
@@ -437,22 +490,18 @@ void didChangeDependencies() {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Camera/Gallery/Settings buttons
                 Padding(
                   padding: const EdgeInsets.only(bottom: 24.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _buildCircleButton(Icons.image, () {
-                        // Handle gallery tap
                         developer.log('Gallery tapped', name: 'form_screen');
                       }),
                       _buildCircleButton(Icons.camera_alt, () {
-                        // Handle camera tap
                         Navigator.of(context).pushNamed('/scan');
                       }, isPrimary: true),
                       _buildCircleButton(Icons.settings_overscan, () {
-                        // Handle settings tap (e.g., for scan settings)
                         developer.log('Settings tapped', name: 'form_screen');
                       }),
                     ],
@@ -464,9 +513,9 @@ void didChangeDependencies() {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 20),
-
-                // Form content
-                ConstrainedBox(
+                _isLoading
+                    ? const FormSkeleton()
+                    : ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 400),
                   child: Column(
                     children: [
@@ -485,9 +534,17 @@ void didChangeDependencies() {
                         readOnly: true,
                         onTap: _pickDate,
                       ),
-                      buildInputField('Supplier Name', _supplierController),
                       Row(
                         children: [
+                          Expanded(
+                            child: buildInputField(
+                              'Net Amount',
+                              required: true,
+                              readOnly: true,
+                              _netAmountController,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: buildInputField(
                               'Total Amount',
@@ -496,56 +553,39 @@ void didChangeDependencies() {
                               keyboardType: TextInputType.number,
                             ),
                           ),
+                        ],
+                      ),
+                      buildAutocompleteField(
+                        'Supplier',
+                        _supplierController,
+                        suppliers,
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: buildInputField(
+                              'VAT',
+                              required: true,
+                              readOnly: true,
+                              _vatController,
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: buildAutocompleteField(
                               'Vat Rate (%)',
-                              _tvaController,
+                              _vatRateController,
                               options,
                               required: true,
                             ),
                           ),
                         ],
                       ),
-                      buildInputField(
-                        'Net Amount',
-                        required: true,
-                        readOnly: true,
-                        _netAmountController,
-                      ),
-                      buildInputField(
-                        'VAT',
-                        required: true,
-                        readOnly: true,
-                        _vatRateController,
-                      ),
-                      buildDropdownField(
-                        'Currency',
-                        _currencyController,
-                        required: true,
-                        [
-                          "US Dollar (\$)",
-                          "Kenyan Shillings (KES)",
-                          "Euro (€)",
-                        ],
-                        placeholder: 'Select Currency',
-                        onChanged: (value) {
-                          if (value != null) {
-                            _currencyController.text = value;
-                          }
-                        },
-                      ),
-                      buildDropdownField(
+                      buildAutocompleteField(
                         'Category',
                         _categoryController,
                         required: true,
-                        ['Office', 'Food', 'Transport', 'Entertainment'],
-                        placeholder: 'Select category',
-                        onChanged: (value) {
-                          if (value != null) {
-                            _categoryController.text = value;
-                          }
-                        },
+                        categories,
                       ),
                       buildDropdownField(
                         'Payment Method',
@@ -558,19 +598,16 @@ void didChangeDependencies() {
                           }
                         },
                       ),
-
-                      // Conditionally show M-PESA reference input
                       ...(_paymentMethodController.text == 'M-PESA'
                           ? [
-                              buildInputField(
-                                'M-PESA reference',
-                                _referenceMobileMoney,
-                                required: true,
-                              ),
-                            ]
+                        buildInputField(
+                          'M-PESA reference',
+                          _referenceMobileMoney,
+                          required: true,
+                        ),
+                      ]
                           : []),
 
-                      // Notes
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -600,19 +637,19 @@ void didChangeDependencies() {
 
                       const SizedBox(height: 20),
                       SizedBox(
-                        width: double.infinity, // Make the button full width
+                        width: double.infinity,
                         child: ElevatedButton(
                           onPressed: handleSave,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFE0F2F7), // Light blue background
-                            foregroundColor: Colors.black, // Dark text
-                            elevation: 0, // No shadow
+                            backgroundColor: const Color(0xFFE0F2F7),
+                            foregroundColor: Colors.black,
+                            elevation: 0,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
-                              vertical: 16, // Slightly more vertical padding
+                              vertical: 16,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30), // Extremely rounded corners
+                              borderRadius: BorderRadius.circular(30),
                             ),
                           ),
                           child: const Text('Save'),
@@ -629,10 +666,14 @@ void didChangeDependencies() {
     );
   }
 
-  Widget _buildCircleButton(IconData icon, VoidCallback onPressed, {bool isPrimary = false}) {
+  Widget _buildCircleButton(
+      IconData icon,
+      VoidCallback onPressed, {
+        bool isPrimary = false,
+      }) {
     return Container(
-      width: isPrimary ? 70 : 50,  // Larger for primary camera button
-      height: isPrimary ? 70 : 50,
+      width: isPrimary ? 50 : 30,
+      height: isPrimary ? 50 : 30,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: isPrimary ? Theme.of(context).primaryColor : Colors.grey[200],

@@ -21,7 +21,8 @@ class SwipeableReceiptCard extends StatefulWidget {
   State<SwipeableReceiptCard> createState() => _SwipeableReceiptCardState();
 }
 
-class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with SingleTickerProviderStateMixin {
+class _SwipeableReceiptCardState extends State<SwipeableReceiptCard>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<Offset> _offsetAnimation;
 
@@ -34,11 +35,11 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
     );
     _offsetAnimation = Tween<Offset>(
       begin: Offset.zero,
-      end: const Offset(0.3, 0.0), // Slide to the right to reveal the left-side action
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOut,
-    ));
+      end: const Offset(
+        0.3,
+        0.0,
+      ), // Slide to the right to reveal the left-side action
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
   }
 
   @override
@@ -48,47 +49,36 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
   }
 
   void _showDeleteConfirmationDialog() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Confirm Deletion'),
-          content: const Text('Are you sure you want to delete this receipt?'),
-          actions: <Widget>[
-            TextButton(
-              child: const Text('Cancel'),
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-                _controller.reverse(); // Slide the card back
-              },
-            ),
-            TextButton(
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Delete'),
-              onPressed: () {
-                Navigator.of(context).pop(); // Close the dialog
-                widget.onDelete(); // Execute the delete action
-              },
-            ),
-          ],
-        );
-      },
-    );
+    widget.onDelete();
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onHorizontalDragUpdate: (details) {
-        if (details.primaryDelta! > 0) { // Swiping right
-          _controller.value += details.primaryDelta! / (MediaQuery.of(context).size.width * 0.5);
-        }
+        // Allow dragging in both directions.
+        // The value is clamped between 0.0 and 1.0 by the AnimationController.
+        _controller.value +=
+            details.primaryDelta! / (MediaQuery.of(context).size.width * 0.5);
       },
       onHorizontalDragEnd: (details) {
-        if (_controller.value > 0.5 || (details.primaryVelocity ?? 0) > 300) {
-          _controller.forward();
-        } else {
+        final double velocity = details.primaryVelocity ?? 0.0;
+
+        // If swiped left with high velocity, close the card.
+        if (velocity < -300) {
           _controller.reverse();
+        }
+        // If swiped right with high velocity, open the card.
+        else if (velocity > 300) {
+          _controller.forward();
+        }
+        // Otherwise, decide based on the current position.
+        else {
+          if (_controller.value > 0.5) {
+            _controller.forward();
+          } else {
+            _controller.reverse();
+          }
         }
       },
       child: Stack(
@@ -101,16 +91,25 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
               padding: const EdgeInsets.only(left: 24),
               child: AnimatedBuilder(
                 animation: _controller,
-                builder: (context, child) => Opacity(opacity: _controller.value, child: child),
+                builder: (context, child) =>
+                    Opacity(opacity: _controller.value, child: child),
                 child: GestureDetector(
-                  onTap: _showDeleteConfirmationDialog, // Show confirmation on tap
+                  onTap:
+                  _showDeleteConfirmationDialog, // Show confirmation on tap
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.redAccent,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.delete_outline, color: Colors.white, size: 24),
+                    child: const Icon(
+                      Icons.delete_outline,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
@@ -121,7 +120,10 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard> with Single
             position: _offsetAnimation,
             child: GestureDetector(
               onTap: widget.onTap, // Pass the onTap to the main card
-              child: ReceiptListItem(receipt: widget.receipt, index: widget.index),
+              child: ReceiptListItem(
+                receipt: widget.receipt,
+                index: widget.index,
+              ),
             ),
           ),
         ],
@@ -167,8 +169,12 @@ class ReceiptListItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Receipt ${index + 1}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Color(0xFF1E2430)),
+                  'Receipt ${receipt.id}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E2430),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -178,7 +184,7 @@ class ReceiptListItem extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
-                 Text(
+                Text(
                   'Category: ${receipt.category.name}',
                   style: const TextStyle(color: Color(0xFF6B7684), height: 1.5),
                   maxLines: 1,
@@ -187,7 +193,10 @@ class ReceiptListItem extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   'Date: ${dateFormatter.format(receipt.dateInvoice)}',
-                  style: const TextStyle(color: Color(0xFF8A96A3), fontSize: 12),
+                  style: const TextStyle(
+                    color: Color(0xFF8A96A3),
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),

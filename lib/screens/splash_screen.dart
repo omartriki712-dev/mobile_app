@@ -21,10 +21,10 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     final authService = Provider.of<AuthService>(context, listen: false);
-    final isConnected = await authService.isConnected();
+    final isConnected = await authService.checkAuthenticated();
 
     // Introduce a small delay to show the splash screen
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 3));
 
     if (!mounted) return;
 
@@ -38,29 +38,45 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).primaryColor,
+      backgroundColor: Theme.of(context).colorScheme.primary,
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset(
-              'images/logo.png',
-              height: 120,
-              errorBuilder: (context, error, stackTrace) {
-                // Fallback if image fails to load
-                return const Icon(
-                  Icons.account_circle, // Placeholder icon
-                  size: 120,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset(
+                'assets/images/smart_scan_invoice.png',
+                height: 250,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(
+                    Icons.document_scanner_outlined,
+                    size: 150,
+                    color: Colors.white,
+                  );
+                },
+              ),
+              const SizedBox(height: 40),
+              Text(
+                'Smart Scan Invoice',
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                   color: Colors.white,
-                );
-              },
-            ),
-            const SizedBox(height: 20),
-            const SizedBox(height: 50),
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-            ),
-          ],
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Your smart solution for managing invoices',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Colors.white.withAlpha(204),
+                ),
+              ),
+              const SizedBox(height: 60),
+              const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ],
+          ),
         ),
       ),
     );

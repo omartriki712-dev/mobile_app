@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mobile_app/widgets/api_ui.dart';
 
 class ApiClient {
   final String baseUrl;
@@ -11,7 +12,7 @@ class ApiClient {
   // -------------------------------------------------------------
   // Generic GET request
   // -------------------------------------------------------------
-  Future<Map<String, dynamic>?> get(String endpoint, {Map<String, String>? headers}) async {
+  dynamic get(String endpoint, {Map<String, String>? headers}) async {
     final uri = Uri.parse('$baseUrl$endpoint');
 
     final response = await http.get(
@@ -29,10 +30,11 @@ class ApiClient {
   // -------------------------------------------------------------
   // Generic POST request
   // -------------------------------------------------------------
-  Future<dynamic> post(
-    String endpoint, Map<String, dynamic> json, {
-    Map<String, String>? headers,
-  }) async {
+  dynamic post(
+      String endpoint,
+      Map<String, dynamic> json, {
+        Map<String, String>? headers,
+      }) async {
     final uri = Uri.parse('$baseUrl$endpoint');
 
     final response = await http.post(
@@ -51,11 +53,11 @@ class ApiClient {
   // -------------------------------------------------------------
   // Generic PUT request
   // -------------------------------------------------------------
-  Future<Map<String, dynamic>> put(
-    String endpoint, {
-    Map<String, String>? headers,
-    dynamic body,
-  }) async {
+  dynamic put(
+      String endpoint, {
+        Map<String, String>? headers,
+        dynamic body,
+      }) async {
     final uri = Uri.parse('$baseUrl$endpoint');
 
     final response = await http.put(
@@ -75,9 +77,9 @@ class ApiClient {
   // Generic DELETE request
   // -------------------------------------------------------------
   Future<dynamic> delete(
-    String endpoint, {
-    Map<String, String>? headers,
-  }) async {
+      String endpoint, {
+        Map<String, String>? headers,
+      }) async {
     final uri = Uri.parse('$baseUrl$endpoint');
 
     final response = await http.delete(
@@ -92,19 +94,23 @@ class ApiClient {
     return _handleResponse(response);
   }
 
-
   // -------------------------------------------------------------
   // Handle responses
   // -------------------------------------------------------------
-  Map<String, dynamic>? _handleResponse(http.Response response) {
+  dynamic _handleResponse(http.Response response) async {
     final status = response.statusCode;
-
+    if (response.statusCode == 403) {
+      ApiUI.redirectToLogin();
+    }
     if (status >= 200 && status < 300) {
       if (response.body.isEmpty) return null;
       try {
         return jsonDecode(response.body);
       } catch (e) {
-        return {'message': jsonDecode(response.body)['message'], 'status': response.statusCode};
+        return {
+          'message': jsonDecode(response.body)['message'],
+          'status': response.statusCode,
+        };
       }
     } else {
       throw ApiException(
