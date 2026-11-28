@@ -1,5 +1,7 @@
-import '../data/api/category_api_repository.dart';
-import '../schema/category.dart';
+import '../dashboard/plugins/qrcode_scanner/apis/category_api_repository.dart';
+import '../data/api/paginated_post_type_crud_manager.dart';
+import '../dashboard/plugins/qrcode_scanner/schema/category.dart';
+import '../schema/statistics.dart';
 import 'network_service.dart';
 
 class CategoryService {
@@ -10,14 +12,30 @@ class CategoryService {
   // ------------------------------------------------------------
   // GET LIST
   // ------------------------------------------------------------
-  Future<List<Category>> getCategories({Map<String, dynamic>? params}) async {
+  Future<PaginatedResult<Category>> getCategories({
+    Map<String, dynamic>? filter,
+    int pageSize = 10,
+    int currentPage = 1,
+    Map<String, dynamic>? annotate,
+  }) async {
     final isOnline = await NetworkService.isOnline();
     if (isOnline) {
-      return await apiRepo.list(params: params);
+      return apiRepo.getPage(
+        filter: filter,
+        pageSize: pageSize,
+        currentPage: currentPage,
+        annotate: annotate,
+      );
     } else {
-      // Offline → use local DB
-      return [];
+      return const PaginatedResult<Category>(totals: {}, instances: []);
     }
+  }
+
+  Future<List<CategoryOrSupplierExpense>> getExpenseStatistics({
+    Map<String, dynamic>? params,
+  }) async {
+    if (!await NetworkService.isOnline()) return [];
+    return apiRepo.expenseStatistics(params: params);
   }
 
   // ------------------------------------------------------------
@@ -44,7 +62,7 @@ class CategoryService {
   // UPDATE
   // ------------------------------------------------------------
   Future<Category> updateCategory(Category category) async {
-    return await apiRepo.update(category);
+    return await apiRepo.updateCategory(category);
   }
 
   // ------------------------------------------------------------

@@ -6,7 +6,7 @@ class LeaderboardService {
 
   LeaderboardService({required this.apiRepo});
 
-  Future<List<LeaderboardUser>> getLeaderboard(int year, int month) {
-    return apiRepo.getLeaderboard(year, month);
+  Future<List<LeaderboardUser>> getLeaderboard() {
+    return apiRepo.getLeaderboard();
   }
 }

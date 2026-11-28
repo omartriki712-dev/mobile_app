@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:html/parser.dart' as html_parser;
@@ -36,42 +36,47 @@ class _ScanScreenState extends State<ScanScreen> {
       final tableDataTrs = document.querySelectorAll('table[width="100%"] td');
       try {
         if (tableDataTrs.isNotEmpty) {
-        final totalTaxableAmount = tableDataTrs[13].text.trim();
-        final tax = tableDataTrs[10].text.trim();
-        final totalInvoiceAmount = tableDataTrs[7].text.trim();
-        final supplierName = tableDataTrs[15].text.trim();
-        final date = DateFormat('yyyy/MM/dd').format(DateFormat('dd/MM/yyyy').parseStrict(tableDataTrs[5].text.trim()));
-        setState(() {
-          scanned = true;
-          controller.stop();
-          success = true;
-          message = 'QRCode Scanned !';
-        });
+          final totalTaxableAmount = tableDataTrs[13].text.trim();
+          final tax = tableDataTrs[10].text.trim();
+          final totalInvoiceAmount = tableDataTrs[7].text.trim();
+          final supplierName = tableDataTrs[15].text.trim();
+          final date = DateFormat('yyyy/MM/dd').format(
+            DateFormat('dd/MM/yyyy').parseStrict(tableDataTrs[5].text.trim()),
+          );
+          setState(() {
+            scanned = true;
+            controller.stop();
+            success = true;
+            message = 'QRCode Scanned !';
+          });
 
-        final vatRate = ((double.parse(tax)) / double.parse(totalTaxableAmount)) * 100;
+          final vatRate =
+              ((double.parse(tax)) / double.parse(totalTaxableAmount)) * 100;
 
-        final data = {
-          "controlInvoiceNumber": tableDataTrs[1].text.trim(),
-          "traderSystemInvoiceNumber": tableDataTrs[3].text.trim(),
-          "date": date,
-          "total": totalTaxableAmount,
-          "tva": vatRate.toStringAsFixed(2),
-          "vatRate": tax,
-          "netAmount": totalInvoiceAmount,
-          "supplier": supplierName,
-        };
+          final data = {
+            "controlInvoiceNumber": tableDataTrs[1].text.trim(),
+            "traderSystemInvoiceNumber": tableDataTrs[3].text.trim(),
+            "date": date,
+            "total": totalTaxableAmount,
+            "tva": vatRate.toStringAsFixed(2),
+            "vatRate": tax,
+            "netAmount": totalInvoiceAmount,
+            "supplier": supplierName,
+          };
 
-        if (!mounted) return;
-        Navigator.of(context).pushNamed('/form', arguments: data);
-      }
-      } catch(err) {
+          if (!mounted) return;
+          Navigator.of(context).pushNamed(
+            '/dashboard/plugins/qrcode_scanner/invoice/employee',
+            arguments: data,
+          );
+        }
+      } catch (err) {
         setState(() {
           scanned = true;
           controller.stop();
           success = false;
           message = "Invoice data not found, please fill the data manually";
         });
-
       }
     }
   }
@@ -84,10 +89,7 @@ class _ScanScreenState extends State<ScanScreen> {
       body: Stack(
         children: [
           // Full screen scanner
-          MobileScanner(
-            controller: controller,
-            onDetect: onQRCodeScanned,
-          ),
+          MobileScanner(controller: controller, onDetect: onQRCodeScanned),
 
           // Dark overlay with transparent cutout
           Center(
@@ -147,7 +149,9 @@ class _ScanScreenState extends State<ScanScreen> {
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 10),
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: success ? Colors.green : Colors.redAccent,
                     borderRadius: BorderRadius.circular(8),

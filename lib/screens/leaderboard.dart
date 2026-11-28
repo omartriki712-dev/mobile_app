@@ -1,9 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/schema/leaderboard_user.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
-import 'package:mobile_app/widgets/month_year_picker.dart';
-import 'package:mobile_app/widgets/skeletons/leaderboard_skeleton.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/leaderboard_skeleton.dart';
 import 'package:provider/provider.dart';
 
 class Leaderboard extends StatefulWidget {
@@ -14,7 +12,6 @@ class Leaderboard extends StatefulWidget {
 }
 
 class _LeaderboardState extends State<Leaderboard> {
-  DateTime _selectedDate = DateTime.now();
   late Future<List<LeaderboardUser>> _leaderboardFuture;
 
   @override
@@ -26,27 +23,8 @@ class _LeaderboardState extends State<Leaderboard> {
   void _loadLeaderboard() {
     final service = Provider.of<LeaderboardService>(context, listen: false);
     setState(() {
-      _leaderboardFuture = service.getLeaderboard(
-        _selectedDate.year,
-        _selectedDate.month,
-      );
+      _leaderboardFuture = service.getLeaderboard();
     });
-  }
-
-  Future<void> _pickDate(BuildContext context) async {
-    final DateTime? picked = await showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return MonthYearPicker(initialDate: _selectedDate);
-      },
-    );
-
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-      });
-      _loadLeaderboard();
-    }
   }
 
   @override
@@ -54,34 +32,6 @@ class _LeaderboardState extends State<Leaderboard> {
     return Scaffold(
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: InkWell(
-              onTap: () => _pickDate(context),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Selected Date',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8.0),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 12.0,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text(
-                      DateFormat('MMMM yyyy').format(_selectedDate),
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    const Icon(Icons.arrow_drop_down),
-                  ],
-                ),
-              ),
-            ),
-          ),
           Expanded(
             child: FutureBuilder<List<LeaderboardUser>>(
               future: _leaderboardFuture,
@@ -117,24 +67,6 @@ class _LeaderboardState extends State<Leaderboard> {
                   );
                 }
               },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.picture_as_pdf),
-                  label: const Text('PDF'),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.table_chart),
-                  label: const Text('Excel'),
-                ),
-              ],
             ),
           ),
         ],

@@ -7,10 +7,10 @@ class LeaderboardApiRepository {
 
   LeaderboardApiRepository(this.apiClient);
 
-  Future<List<LeaderboardUser>> getLeaderboard(int year, int month) async {
+  Future<List<LeaderboardUser>> getLeaderboard() async {
     final headers = await getHeaders();
     final response = await apiClient.get(
-      '/leaderboard?year=$year&month=$month',
+      '/leaderboard',
       headers: headers,
     );
     // The ApiClient returns the decoded JSON directly, not a Response object

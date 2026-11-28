@@ -1,20 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../schema/receipt.dart';
+import '../dashboard/plugins/qrcode_scanner/schema/receipt.dart';
 
 class SwipeableReceiptCard extends StatefulWidget {
   final Receipt receipt;
   final int index;
+  final bool showEmployee;
   final VoidCallback onDelete;
-  final VoidCallback onTap;
+  final VoidCallback onEdit;
 
   const SwipeableReceiptCard({
     super.key,
     required this.receipt,
     required this.index,
+    this.showEmployee = false,
     required this.onDelete,
-    required this.onTap,
+    required this.onEdit,
   });
 
   @override
@@ -95,7 +97,7 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard>
                     Opacity(opacity: _controller.value, child: child),
                 child: GestureDetector(
                   onTap:
-                  _showDeleteConfirmationDialog, // Show confirmation on tap
+                      _showDeleteConfirmationDialog, // Show confirmation on tap
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
@@ -118,12 +120,11 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard>
           // Front Card
           SlideTransition(
             position: _offsetAnimation,
-            child: GestureDetector(
-              onTap: widget.onTap, // Pass the onTap to the main card
-              child: ReceiptListItem(
-                receipt: widget.receipt,
-                index: widget.index,
-              ),
+            child: ReceiptListItem(
+              receipt: widget.receipt,
+              index: widget.index,
+              showEmployee: widget.showEmployee,
+              onEdit: widget.onEdit,
             ),
           ),
         ],
@@ -135,20 +136,25 @@ class _SwipeableReceiptCardState extends State<SwipeableReceiptCard>
 class ReceiptListItem extends StatelessWidget {
   final Receipt receipt;
   final int index;
+  final bool showEmployee;
+  final VoidCallback onEdit;
 
   const ReceiptListItem({
     super.key,
     required this.receipt,
     required this.index,
+    this.showEmployee = false,
+    required this.onEdit,
   });
 
   @override
   Widget build(BuildContext context) {
     final dateFormatter = DateFormat('yyyy-MM-dd');
+    final employeeName = _employeeName(receipt.employee);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.only(left: 20, top: 20, bottom: 20, right: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: const Color(0xFFE8EDF2), width: 1),
@@ -178,7 +184,7 @@ class ReceiptListItem extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Vendor: ${receipt.supplier.name} · Net: \$${receipt.netAmount.toStringAsFixed(2)} · VAT: \$${receipt.vatRate.toStringAsFixed(2)}',
+                  'Vendor: ${receipt.supplier.name} · Net: \$${receipt.netAmount.toStringAsFixed(2)} · VAT: \$${receipt.vat.toStringAsFixed(2)}',
                   style: const TextStyle(color: Color(0xFF6B7684), height: 1.5),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -190,6 +196,18 @@ class ReceiptListItem extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (showEmployee && employeeName != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Employee: $employeeName',
+                    style: const TextStyle(
+                      color: Color(0xFF6B7684),
+                      height: 1.5,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Text(
                   'Date: ${dateFormatter.format(receipt.dateInvoice)}',
@@ -202,9 +220,29 @@ class ReceiptListItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const Icon(Icons.chevron_right, color: Color(0xFF8A96A3), size: 24),
+          IconButton(
+            icon: const Icon(
+              Icons.chevron_right,
+              color: Color(0xFF8A96A3),
+              size: 24,
+            ),
+            onPressed: onEdit,
+          ),
         ],
       ),
     );
   }
+}
+
+String? _employeeName(Map<String, dynamic>? employee) {
+  if (employee == null) return null;
+  final displayName = employee['display_name']?.toString().trim();
+  if (displayName != null && displayName.isNotEmpty) return displayName;
+  final name = employee['name']?.toString().trim();
+  if (name != null && name.isNotEmpty) return name;
+  final firstName = employee['firstname']?.toString().trim() ?? '';
+  final lastName = employee['lastname']?.toString().trim() ?? '';
+  final fullName = '$firstName $lastName'.trim();
+  if (fullName.isNotEmpty) return fullName;
+  return employee['email']?.toString();
 }

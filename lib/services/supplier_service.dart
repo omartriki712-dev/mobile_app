@@ -1,5 +1,7 @@
-import '../data/api/supplier_api_repository.dart';
-import '../schema/supplier.dart';
+import '../dashboard/plugins/qrcode_scanner/apis/supplier_api_repository.dart';
+import '../data/api/paginated_post_type_crud_manager.dart';
+import '../dashboard/plugins/qrcode_scanner/schema/supplier.dart';
+import '../schema/statistics.dart';
 import 'network_service.dart';
 
 class SupplierService {
@@ -10,14 +12,28 @@ class SupplierService {
   // ------------------------------------------------------------
   // GET ALL
   // ------------------------------------------------------------
-  Future<List<Supplier>> getSuppliers({Map<String, dynamic>? params}) async {
+  Future<PaginatedResult<Supplier>> getSuppliers({
+    Map<String, dynamic>? filter,
+    int pageSize = 10,
+    int currentPage = 1,
+  }) async {
     final isOnline = await NetworkService.isOnline();
     if (isOnline) {
-      return await apiRepo.list(params: params);
+      return apiRepo.getPage(
+        filter: filter,
+        pageSize: pageSize,
+        currentPage: currentPage,
+      );
     } else {
-      // Offline → use local DB
-      return [];
+      return const PaginatedResult<Supplier>(totals: {}, instances: []);
     }
+  }
+
+  Future<List<CategoryOrSupplierExpense>> getExpenseStatistics({
+    Map<String, dynamic>? params,
+  }) async {
+    if (!await NetworkService.isOnline()) return [];
+    return apiRepo.expenseStatistics(params: params);
   }
 
   // ------------------------------------------------------------
@@ -38,7 +54,7 @@ class SupplierService {
   // UPDATE
   // ------------------------------------------------------------
   Future<Supplier> updateSupplier(Supplier supplier) async {
-    return await apiRepo.update(supplier);
+    return await apiRepo.updateSupplier(supplier);
   }
 
   // ------------------------------------------------------------

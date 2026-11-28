@@ -4,13 +4,18 @@ A new Flutter project.
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+Generate the app-safe endpoint configuration from the project-root `.env`
+before running or building the app:
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+dart tool/generate_mobile_env.dart
+flutter run
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+The generator copies only `BACKEND_AUTH_URL`, `BACKEND_HR_URL`, and
+`BACKEND_QRCODE_SCANNER_URL` (including their referenced variables) into
+`assets/.env.mobile`. Regenerate it whenever endpoint settings change.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Do not put private credentials, signing keys, or server secrets in the mobile
+asset: anything packaged into a Flutter app can be extracted. Keep those values
+in the server-side `.env` and make authenticated requests through the backend.

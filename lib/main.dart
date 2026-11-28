@@ -1,43 +1,75 @@
-import 'package:flutter/material.dart';
-import 'package:mobile_app/data/api/category_api_repository.dart';
-import 'package:mobile_app/data/api/invoice_api_repository.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mobile_app/app_theme.dart';
+import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/actions/departments_actions.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/apis/department_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/apis/employee_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/categories_actions.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/expenses_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/suppliers_actions.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/category_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/supplier_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/statistics/actions/expenses_api_repository.dart';
 import 'package:mobile_app/data/api/leaderboard_api_repository.dart';
-import 'package:mobile_app/data/api/supplier_api_repository.dart';
 import 'package:mobile_app/data/api/vat_report_api_repository.dart';
 import 'package:mobile_app/router.dart';
 import 'package:mobile_app/screens/splash_screen.dart';
-import 'package:mobile_app/services/auth_service.dart';
 import 'package:mobile_app/services/category_service.dart';
-import 'package:mobile_app/services/invoice_service.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:mobile_app/services/supplier_service.dart';
 import 'package:mobile_app/services/vat_report_service.dart';
 import 'package:provider/provider.dart';
+
 import 'data/api/api_client.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-const isDevelopment = true;
-
-const apiUrl = !isDevelopment ? 'https://35b417d98dd0.ngrok-free.app/' : 'https://qrcode-scanner.ai-business-dev.tech';
-
-
-final apiClient = ApiClient(
-  baseUrl:
-  "$apiUrl/wp-json/invoice-scan/v2",
-);
+late final ApiClient apiClient;
+late final ApiClient hrApiClient;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: 'assets/.env.mobile');
 
-  final authService = AuthService(
-    baseUrl:
-    "$apiUrl/wp-json/invoice-scan/v2/auth",
+  // Force light mode status bar
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
   );
-  await authService.loadInitialToken();
+
+  apiClient = ApiClient(
+    baseUrl: _requiredEndpoint('BACKEND_QRCODE_SCANNER_URL'),
+  );
+  hrApiClient = ApiClient(baseUrl: _requiredEndpoint('BACKEND_HR_URL'));
+  final authService = AuthService(
+    baseUrl: _requiredEndpoint('BACKEND_AUTH_URL'),
+  );
 
   runApp(
     ChangeNotifierProvider.value(value: authService, child: const MyApp()),
   );
+
+  await Future.wait([
+    authService.loadInitialToken(),
+    Future<void>.delayed(const Duration(seconds: 3)),
+  ]);
+}
+
+String _requiredEndpoint(String key) {
+  final value = dotenv.env[key]?.trim();
+  final uri = value == null ? null : Uri.tryParse(value);
+  if (uri == null ||
+      (uri.scheme != 'https' && uri.scheme != 'http') ||
+      uri.host.isEmpty) {
+    throw StateError('Missing or invalid $key in assets/.env.mobile.');
+  }
+  return value!.replaceFirst(RegExp(r'/+$'), '');
 }
 
 class MyApp extends StatelessWidget {
@@ -48,7 +80,13 @@ class MyApp extends StatelessWidget {
     return Consumer<AuthService>(
       builder: (context, authService, child) {
         if (authService.isCheckingAuth) {
-          return const MaterialApp(home: SplashScreen());
+          return MaterialApp(
+            home: const SplashScreen(),
+            debugShowCheckedModeBanner: false,
+            theme: _buildTheme(Brightness.light),
+            darkTheme: _buildTheme(Brightness.dark),
+            themeMode: ThemeMode.light,
+          );
         }
         return authService.isLoggedIn ? const MainApp() : const AuthApp();
       },
@@ -65,6 +103,22 @@ class MainApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<ApiClient>.value(value: apiClient),
+        Provider<EmployeeApiRepository>(
+          create: (_) => EmployeeApiRepository(hrApiClient),
+        ),
+        Provider<EmployeesActions>(
+          create: (context) => EmployeesActions(
+            apiRepository: context.read<EmployeeApiRepository>(),
+          ),
+        ),
+        Provider<DepartmentApiRepository>(
+          create: (_) => DepartmentApiRepository(hrApiClient),
+        ),
+        Provider<DepartmentsActions>(
+          create: (context) => DepartmentsActions(
+            apiRepository: context.read<DepartmentApiRepository>(),
+          ),
+        ),
         Provider<CategoryApiRepository>(
           create: (_) => CategoryApiRepository(apiClient),
         ),
@@ -74,11 +128,22 @@ class MainApp extends StatelessWidget {
         Provider<InvoiceApiRepository>(
           create: (_) => InvoiceApiRepository(apiClient: apiClient),
         ),
+        Provider<ExpensesApiRepository>(
+          create: (_) => ExpensesApiRepository(apiClient: apiClient),
+        ),
         Provider<LeaderboardApiRepository>(
           create: (_) => LeaderboardApiRepository(apiClient),
         ),
         Provider<VatReportApiRepository>(
           create: (_) => VatReportApiRepository(apiClient),
+        ),
+        Provider<CategoriesActions>(
+          create: (context) =>
+              CategoriesActions(apiRepo: context.read<CategoryApiRepository>()),
+        ),
+        Provider<SuppliersActions>(
+          create: (context) =>
+              SuppliersActions(apiRepo: context.read<SupplierApiRepository>()),
         ),
         Provider<CategoryService>(
           create: (context) =>
@@ -88,13 +153,18 @@ class MainApp extends StatelessWidget {
           create: (context) =>
               SupplierService(apiRepo: context.read<SupplierApiRepository>()),
         ),
-        Provider<InvoiceService>(
+        Provider<InvoicesActions>(
           create: (context) =>
-              InvoiceService(apiRepo: context.read<InvoiceApiRepository>()),
+              InvoicesActions(apiRepo: context.read<InvoiceApiRepository>()),
+        ),
+        Provider<ExpensesService>(
+          create: (context) =>
+              ExpensesService(apiRepo: context.read<ExpensesApiRepository>()),
         ),
         Provider<LeaderboardService>(
-          create: (context) =>
-              LeaderboardService(apiRepo: context.read<LeaderboardApiRepository>()),
+          create: (context) => LeaderboardService(
+            apiRepo: context.read<LeaderboardApiRepository>(),
+          ),
         ),
         Provider<VatReportService>(
           create: (context) =>
@@ -106,7 +176,7 @@ class MainApp extends StatelessWidget {
         title: 'Expense Tracker',
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
-        themeMode: ThemeMode.system,
+        themeMode: ThemeMode.light,
         initialRoute: '/',
         onGenerateRoute: AppRouter.generateMainRoute,
       ),
@@ -120,26 +190,29 @@ class AuthApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Expense Tracker',
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      initialRoute: '/',
-      onGenerateRoute: AppRouter.generateAuthRoute,
+    return MultiProvider(
+      providers: [
+        Provider<ApiClient>.value(value: apiClient),
+        Provider<InvoiceApiRepository>(
+          create: (_) => InvoiceApiRepository(apiClient: apiClient),
+        ),
+      ],
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Expense Tracker',
+        theme: AppTheme.theme,
+        themeMode: ThemeMode.light,
+        initialRoute: '/onboarding',
+        onGenerateRoute: AppRouter.generateAuthRoute,
+      ),
     );
   }
 }
 
-// Helper to build the theme to avoid code duplication
 ThemeData _buildTheme(Brightness brightness) {
-  final baseTheme = ThemeData(brightness: brightness);
-  return baseTheme.copyWith(
-    textTheme: GoogleFonts.poppinsTextTheme(baseTheme.textTheme),
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
-      brightness: brightness,
-    ),
+  final theme = AppTheme.theme;
+  return theme.copyWith(
+    brightness: brightness,
+    colorScheme: theme.colorScheme.copyWith(brightness: brightness),
   );
 }

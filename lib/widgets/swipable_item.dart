@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
-import '../schema/receipt.dart';
+import '../dashboard/plugins/qrcode_scanner/schema/receipt.dart';
 
 class SwipeableReceiptCard extends StatefulWidget {
   final Receipt receipt;
