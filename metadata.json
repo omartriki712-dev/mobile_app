@@ -1,0 +1,5 @@
+{
+  "name": "QR Manager",
+  "description": "Expense, QR receipt scanning, VAT reporting, and HR workforce management application.",
+  "requestFramePermissions": ["camera"]
+}

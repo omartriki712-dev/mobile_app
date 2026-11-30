@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/app_theme.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/data/api/utils.dart';
 import 'package:provider/provider.dart';
 
 class LoginForm extends StatefulWidget {
@@ -43,10 +44,31 @@ class _LoginFormState extends State<LoginForm> {
       if (!mounted) return;
 
       if (result['access'] != null) {
+        final accessToken = result['access'].toString();
+        final role = result['role']?.toString() ?? '';
+        final username =
+            result['username']?.toString() ?? _emailController.text.trim();
+        final refreshToken = result['refresh']?.toString();
+
+        await Future.wait([
+          secureStorage.write(key: 'access', value: accessToken),
+          secureStorage.write(key: 'role', value: role),
+          secureStorage.write(key: 'username', value: username),
+          if (refreshToken != null && refreshToken.isNotEmpty)
+            secureStorage.write(key: 'refresh', value: refreshToken),
+        ]);
+
+        if (!mounted) return;
         Navigator.pushReplacementNamed(context, '/');
       } else {
         setState(() {
           _errorMessage = result['message'] ?? 'An unknown error occurred.';
+        });
+      }
+    } on FormatException catch (e) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.message;
         });
       }
     } on Exception {

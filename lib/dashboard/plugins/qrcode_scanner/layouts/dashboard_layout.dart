@@ -5,34 +5,6 @@ const _dashboardInk = Color(0xFF172B4D);
 const _dashboardMuted = Color(0xFF62748A);
 const _dashboardCanvas = Color(0xFFF7F9FC);
 
-/// The 4 bottom-tab destinations shown on mobile screens.
-const _bottomNavItems = <_BottomNavItem>[
-  _BottomNavItem(
-    label: 'Dashboard',
-    route: '/expenses',
-    icon: Icons.home_outlined,
-    activeIcon: Icons.home_rounded,
-  ),
-  _BottomNavItem(
-    label: 'Add Invoice',
-    route: '/form',
-    icon: Icons.note_add_outlined,
-    activeIcon: Icons.note_add_rounded,
-  ),
-  _BottomNavItem(
-    label: 'Statistics',
-    route: '/statistics',
-    icon: Icons.pie_chart_outline_rounded,
-    activeIcon: Icons.pie_chart_rounded,
-  ),
-  _BottomNavItem(
-    label: 'Settings',
-    route: '/profile',
-    icon: Icons.settings_outlined,
-    activeIcon: Icons.settings_rounded,
-  ),
-];
-
 class DashboardLayout extends StatelessWidget {
   const DashboardLayout({
     super.key,
@@ -69,6 +41,7 @@ class DashboardLayout extends StatelessWidget {
     ),
     DashboardDestination('Categories', '/categories', Icons.category_outlined),
     DashboardDestination('VAT report', '/vat', Icons.receipt_outlined),
+    DashboardDestination('VAT rate', '/vat-rate', Icons.percent_rounded),
     DashboardDestination(
       'Leaderboard',
       '/leaderboard',
@@ -102,9 +75,37 @@ class DashboardLayout extends StatelessWidget {
     '/suppliers': 'Suppliers',
     '/categories': 'Categories',
     '/vat': 'VAT report',
+    '/vat-rate': 'VAT rate analysis',
     '/leaderboard': 'Leaderboard',
     '/privacy-policy': 'Privacy Policy',
   };
+
+  static const _bottomNavItems = <DashboardBottomNavItem>[
+    DashboardBottomNavItem(
+      label: 'Dashboard',
+      route: '/expenses',
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+    ),
+    DashboardBottomNavItem(
+      label: 'Add Invoice',
+      route: '/form',
+      icon: Icons.note_add_outlined,
+      activeIcon: Icons.note_add_rounded,
+    ),
+    DashboardBottomNavItem(
+      label: 'Statistics',
+      route: '/statistics',
+      icon: Icons.pie_chart_outline_rounded,
+      activeIcon: Icons.pie_chart_rounded,
+    ),
+    DashboardBottomNavItem(
+      label: 'Settings',
+      route: '/profile',
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings_rounded,
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -113,16 +114,31 @@ class DashboardLayout extends StatelessWidget {
         final isWide = constraints.maxWidth >= 760;
         return Scaffold(
           backgroundColor: _dashboardCanvas,
-          // Sidebar is always a swipeable Drawer on every screen size.
+          // Sidebar is a swipeable Drawer backed by DashboardSidebar.
           drawer: Drawer(
             width: 220,
             backgroundColor: _dashboardBlue,
-            child: _buildSidebar(false, inDrawer: true),
+            child: DashboardSidebar(
+              currentRoute: currentRoute,
+              collapsed: false,
+              inDrawer: true,
+              showEmployerTools: showEmployerTools,
+              tabs: tabs,
+              tools: _tools,
+              employerTools: _employerTools,
+              onNavigate: onNavigate,
+            ),
           ),
-          bottomNavigationBar: isWide ? null : _buildBottomNavBar(),
+          bottomNavigationBar: isWide
+              ? null
+              : DashboardBottomNavBar(
+                  items: _bottomNavItems,
+                  currentRoute: currentRoute,
+                  onNavigate: onNavigate,
+                ),
           body: Column(
             children: [
-              _buildTopBar(context, isWide),
+              const DashboardHeader(),
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
@@ -133,12 +149,15 @@ class DashboardLayout extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (isWide) ...[
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: _dashboardInk,
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Text(
+                            title,
+                            style: const TextStyle(
+                              color: _dashboardInk,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -159,9 +178,229 @@ class DashboardLayout extends StatelessWidget {
       },
     );
   }
+}
 
-  /// Bottom navigation bar shown only on narrow / mobile screens.
-  Widget _buildBottomNavBar() {
+/// Top header bar extracted from DashboardScreen into dashboard_layout.dart.
+class DashboardHeader extends StatelessWidget {
+  const DashboardHeader({
+    super.key,
+    this.avatarLabel = 'M',
+    this.onMenuPressed,
+  });
+
+  final String avatarLabel;
+  final VoidCallback? onMenuPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      color: _dashboardBlue,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: Row(
+        children: [
+          Builder(
+            builder: (buttonContext) => IconButton(
+              tooltip: 'Open menu',
+              onPressed:
+                  onMenuPressed ?? () => Scaffold.of(buttonContext).openDrawer(),
+              icon: const Icon(Icons.menu_rounded, color: Colors.white),
+            ),
+          ),
+          const Spacer(),
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.92),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              avatarLabel,
+              style: const TextStyle(
+                color: _dashboardMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+}
+
+/// Navigation sidebar extracted from DashboardScreen into dashboard_layout.dart.
+class DashboardSidebar extends StatelessWidget {
+  const DashboardSidebar({
+    super.key,
+    required this.currentRoute,
+    required this.collapsed,
+    required this.inDrawer,
+    required this.showEmployerTools,
+    required this.tabs,
+    required this.tools,
+    required this.employerTools,
+    required this.onNavigate,
+  });
+
+  final String currentRoute;
+  final bool collapsed;
+  final bool inDrawer;
+  final bool showEmployerTools;
+  final List<DashboardDestination> tabs;
+  final List<DashboardDestination> tools;
+  final List<DashboardDestination> employerTools;
+  final ValueChanged<String> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 18),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+                if (!collapsed) ...[
+                  const SizedBox(width: 10),
+                  const Text(
+                    'QR Manager',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                if (inDrawer)
+                  Builder(
+                    builder: (ctx) => IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
+                      onPressed: () => Scaffold.of(ctx).closeDrawer(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(color: Colors.white24, height: 1),
+          const SizedBox(height: 8),
+          ...tabs.map((item) => _buildNavItem(item)),
+          if (!collapsed)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 22, 12, 8),
+              child: Text(
+                'WORKSPACE',
+                style: TextStyle(
+                  color: Color(0xFFC8DCFF),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ...tools.map((item) => _buildNavItem(item)),
+          if (showEmployerTools)
+            ...employerTools.map((item) => _buildNavItem(item)),
+          _buildNavItem(
+            const DashboardDestination(
+              'Scan receipt',
+              '/dashboard/scan',
+              Icons.qr_code_scanner_rounded,
+            ),
+          ),
+          _buildNavItem(
+            const DashboardDestination(
+              'Privacy Policy',
+              '/privacy-policy',
+              Icons.privacy_tip_outlined,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNavItem(DashboardDestination item) {
+    final selected = currentRoute == item.route;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Tooltip(
+        message: collapsed ? item.label : '',
+        child: Builder(
+          builder: (itemContext) => Material(
+            color: selected
+                ? Colors.white.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              onTap: () {
+                if (inDrawer) Scaffold.of(itemContext).closeDrawer();
+                onNavigate(item.route);
+              },
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 40,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 10),
+                    Icon(item.icon, size: 19, color: Colors.white),
+                    if (!collapsed) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom navigation bar shown on narrow / mobile screens.
+class DashboardBottomNavBar extends StatelessWidget {
+  const DashboardBottomNavBar({
+    super.key,
+    required this.items,
+    required this.currentRoute,
+    required this.onNavigate,
+  });
+
+  final List<DashboardBottomNavItem> items;
+  final String currentRoute;
+  final ValueChanged<String> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
         color: _dashboardBlue,
@@ -178,7 +417,7 @@ class DashboardLayout extends StatelessWidget {
         child: SizedBox(
           height: 68,
           child: Row(
-            children: _bottomNavItems.map((item) {
+            children: items.map((item) {
               final isActive = currentRoute == item.route;
               return Expanded(
                 child: InkWell(
@@ -234,164 +473,6 @@ class DashboardLayout extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildTopBar(BuildContext context, bool isWide) {
-    return Container(
-      height: 52,
-      color: _dashboardBlue,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        children: [
-          // Menu button opens the drawer on all screen sizes
-          Builder(
-            builder: (buttonContext) => IconButton(
-              tooltip: 'Open menu',
-              onPressed: () => Scaffold.of(buttonContext).openDrawer(),
-              icon: const Icon(Icons.menu_rounded, color: Colors.white),
-            ),
-          ),
-          const Spacer(),
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.92),
-              shape: BoxShape.circle,
-            ),
-            child: const Text(
-              'M',
-              style: TextStyle(
-                color: _dashboardMuted,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSidebar(bool collapsed, {bool inDrawer = false}) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(8, 14, 8, 18),
-        children: [
-          // Drawer header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-            child: Row(
-              children: [
-                const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 22),
-                const SizedBox(width: 10),
-                const Text(
-                  'QR Manager',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const Spacer(),
-                // Close button
-                Builder(
-                  builder: (ctx) => IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
-                    onPressed: () => Scaffold.of(ctx).closeDrawer(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(color: Colors.white24, height: 1),
-          const SizedBox(height: 8),
-          ...tabs.map((item) => _buildNavItem(item, false, inDrawer)),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 22, 12, 8),
-            child: Text(
-              'WORKSPACE',
-              style: TextStyle(
-                color: Color(0xFFC8DCFF),
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ),
-          ..._tools.map((item) => _buildNavItem(item, false, inDrawer)),
-          if (showEmployerTools)
-            ..._employerTools.map((item) => _buildNavItem(item, false, inDrawer)),
-          _buildNavItem(
-            const DashboardDestination('Scan receipt', '/dashboard/scan', Icons.qr_code_scanner_rounded),
-            false,
-            inDrawer,
-          ),
-          _buildNavItem(
-            const DashboardDestination('Privacy Policy', '/privacy-policy', Icons.privacy_tip_outlined),
-            false,
-            inDrawer,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(
-    DashboardDestination item,
-    bool collapsed,
-    bool inDrawer,
-  ) {
-    final selected = currentRoute == item.route;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Tooltip(
-        message: collapsed ? item.label : '',
-        child: Builder(
-          builder: (itemContext) => Material(
-            color: selected
-                ? Colors.white.withValues(alpha: 0.18)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            child: InkWell(
-              onTap: () {
-                if (inDrawer) Scaffold.of(itemContext).closeDrawer();
-                onNavigate(item.route);
-              },
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                height: 40,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 10),
-                    Icon(item.icon, size: 19, color: Colors.white),
-                    if (!collapsed) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class DashboardDestination {
@@ -402,8 +483,8 @@ class DashboardDestination {
   final IconData icon;
 }
 
-class _BottomNavItem {
-  const _BottomNavItem({
+class DashboardBottomNavItem {
+  const DashboardBottomNavItem({
     required this.label,
     required this.route,
     required this.icon,

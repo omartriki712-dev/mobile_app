@@ -20,7 +20,9 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/employer_invoi
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/invoice_employee_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/invoice_employer_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/employee_expenses_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/employee_vat_rate_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/employer_expenses_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/employer_vat_rate_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/vat_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/suppliers_screen.dart';
 import 'package:mobile_app/public/pages/onboarding_first_screen.dart';
@@ -102,6 +104,10 @@ class AppRouter {
     '/profile': (context) => const ProfileScreen(),
     // Drawer and other nested routes
     '/vat': (context) => const VatScreen(),
+    '/vat-rate': (context) => const RoleBasedPage(
+      employeePage: EmployeeVatRateScreen(),
+      employerPage: EmployerVatRateScreen(),
+    ),
     '/categories': (context) => const CategoriesScreen(),
     '/suppliers': (context) => const SuppliersScreen(),
     '/leaderboard': (context) => const Leaderboard(),

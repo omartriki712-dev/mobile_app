@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/data/api/utils.dart';
@@ -7,10 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService with ChangeNotifier {
   final String baseUrl;
+  final FlutterSecureStorage _storage;
   bool _isLoggedIn = false;
   bool _isCheckingAuth = true;
 
-  AuthService({required this.baseUrl});
+  AuthService({
+    required this.baseUrl,
+    FlutterSecureStorage storage = secureStorage,
+  }) : _storage = storage;
 
   /// Checks the supplied email and returns any signup details provided by the
   /// backend for the second signup step.
@@ -116,15 +121,61 @@ class AuthService with ChangeNotifier {
         return {'message': 'Invalid login response.'};
       }
       final data = Map<String, dynamic>.from(decoded);
-      await _saveToken(data);
+      final userMap = data['user'] is Map
+          ? Map<String, dynamic>.from(data['user'] as Map)
+          : const <String, dynamic>{};
+
+      final accessToken =
+          (data['access'] ?? data['access_token'] ?? data['token'])
+              ?.toString()
+              .trim() ??
+          '';
+      if (accessToken.isEmpty) {
+        throw const FormatException('Login response is missing access token.');
+      }
+      final refreshToken =
+          (data['refresh'] ?? data['refresh_token'])?.toString().trim() ?? '';
+
+      var role = (data['role'] ?? userMap['role'])?.toString().trim() ?? '';
+      var username =
+          (data['username'] ?? userMap['username'])?.toString().trim() ?? '';
+
+      // Store the access token first so getProfile() can authenticate if needed.
+      await _storage.write(key: 'access', value: accessToken);
+      if (role.isEmpty || username.isEmpty) {
+        try {
+          final profile = await getProfile();
+          if (role.isEmpty) {
+            role = profile['role']?.toString().trim() ?? '';
+          }
+          if (username.isEmpty) {
+            username =
+                (profile['username'] ?? profile['email'])?.toString().trim() ??
+                '';
+          }
+        } catch (_) {
+          // Fall back cleanly if profile fetch fails.
+        }
+      }
+      if (username.isEmpty) {
+        username = email.trim();
+      }
+
+      await saveSession(
+        accessToken: accessToken,
+        refreshToken: refreshToken.isEmpty ? null : refreshToken,
+        role: role,
+        username: username,
+      );
+
       _isLoggedIn = true;
       notifyListeners();
       return {
         'message': 'login successful',
-        'access': data['access'],
-        'refresh': data['refresh'],
-        'role': data['role'],
-        'username': data['username'],
+        'access': accessToken,
+        if (refreshToken.isNotEmpty) 'refresh': refreshToken,
+        'role': role,
+        'username': username,
       };
     } else {
       final data = decoded is Map ? decoded : <String, dynamic>{};
@@ -135,7 +186,7 @@ class AuthService with ChangeNotifier {
   Future<Map<String, dynamic>> logout() async {
     try {
       final url = Uri.parse('$baseUrl/logout');
-      final refreshToken = await secureStorage.read(key: 'refresh');
+      final refreshToken = await _storage.read(key: 'refresh');
       final response = await http.post(
         url,
         headers: await getHeaders(),
@@ -152,48 +203,44 @@ class AuthService with ChangeNotifier {
     }
   }
 
-  Future<void> _saveToken(Map<String, dynamic> token) async {
-    final rawValues = <String, dynamic>{
-      'access': token['access'],
-      'refresh': token['refresh'],
-      'role': token['role'],
-      'username': token['username'],
-    };
-    final values = rawValues.map(
-      (key, value) => MapEntry(key, value?.toString() ?? ''),
-    );
-    for (final entry in values.entries) {
-      if (entry.value.isEmpty) {
-        throw FormatException('Login response is missing ${entry.key}.');
-      }
-    }
-    await Future.wait(
-      values.entries.map(
-        (entry) => secureStorage.write(key: entry.key, value: entry.value),
-      ),
-    );
+  /// Persists the authenticated user's access token, role, and username in
+  /// [FlutterSecureStorage].
+  Future<void> saveSession({
+    required String accessToken,
+    required String role,
+    required String username,
+    String? refreshToken,
+  }) async {
+    final writes = <Future<void>>[
+      _storage.write(key: 'access', value: accessToken),
+      _storage.write(key: 'role', value: role),
+      _storage.write(key: 'username', value: username),
+      if (refreshToken != null && refreshToken.isNotEmpty)
+        _storage.write(key: 'refresh', value: refreshToken),
+    ];
+    await Future.wait(writes);
   }
 
   Future<void> _migrateLegacyAccessToken() async {
     final prefs = await SharedPreferences.getInstance();
     final legacyAccessToken = prefs.getString('access');
     if (await getToken() == null && legacyAccessToken != null) {
-      await secureStorage.write(key: 'access', value: legacyAccessToken);
+      await _storage.write(key: 'access', value: legacyAccessToken);
     }
     await prefs.remove('access');
     await prefs.remove('user_id');
   }
 
   Future<String?> getToken() async {
-    return secureStorage.read(key: 'access');
+    return _storage.read(key: 'access');
   }
 
   Future<String?> getRole() async {
-    return secureStorage.read(key: 'role');
+    return _storage.read(key: 'role');
   }
 
   Future<String?> getUsername() async {
-    return secureStorage.read(key: 'username');
+    return _storage.read(key: 'username');
   }
 
   Future<Map<String, dynamic>> getProfile() async {
