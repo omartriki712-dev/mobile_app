@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_app/auth/viewmodels/reset_password_fields_view_model.dart';
+import 'package:provider/provider.dart';
 
-class ResetPasswordFormWidget extends StatefulWidget {
+class ResetPasswordFormWidget extends StatelessWidget {
   final TextEditingController newPasswordController;
   final TextEditingController confirmNewPasswordController;
   final String? Function(String?)? newPasswordValidator;
@@ -15,34 +17,41 @@ class ResetPasswordFormWidget extends StatefulWidget {
   });
 
   @override
-  State<ResetPasswordFormWidget> createState() =>
-      _ResetPasswordFormWidgetState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<ResetPasswordFieldsViewModel>(
+      create: (_) => ResetPasswordFieldsViewModel(),
+      child: _ResetPasswordFieldsView(
+        newPasswordController: newPasswordController,
+        confirmNewPasswordController: confirmNewPasswordController,
+        newPasswordValidator: newPasswordValidator,
+        confirmNewPasswordValidator: confirmNewPasswordValidator,
+      ),
+    );
+  }
 }
 
-class _ResetPasswordFormWidgetState extends State<ResetPasswordFormWidget> {
-  bool _obscureNewPassword = true;
-  bool _obscureConfirmNewPassword = true;
+class _ResetPasswordFieldsView extends StatelessWidget {
+  const _ResetPasswordFieldsView({
+    required this.newPasswordController,
+    required this.confirmNewPasswordController,
+    this.newPasswordValidator,
+    this.confirmNewPasswordValidator,
+  });
 
-  void _toggleObscureText(String field) {
-    setState(() {
-      switch (field) {
-        case 'new':
-          _obscureNewPassword = !_obscureNewPassword;
-          break;
-        case 'confirm':
-          _obscureConfirmNewPassword = !_obscureConfirmNewPassword;
-          break;
-      }
-    });
-  }
+  final TextEditingController newPasswordController;
+  final TextEditingController confirmNewPasswordController;
+  final String? Function(String?)? newPasswordValidator;
+  final String? Function(String?)? confirmNewPasswordValidator;
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<ResetPasswordFieldsViewModel>();
+
     return Column(
       children: [
         TextFormField(
-          controller: widget.newPasswordController,
-          obscureText: _obscureNewPassword,
+          controller: newPasswordController,
+          obscureText: viewModel.obscureNewPassword,
           decoration: InputDecoration(
             hintText: 'New Password',
             filled: true,
@@ -52,17 +61,19 @@ class _ResetPasswordFormWidgetState extends State<ResetPasswordFormWidget> {
             ),
             suffixIcon: IconButton(
               icon: Icon(
-                _obscureNewPassword ? Icons.visibility_off : Icons.visibility,
+                viewModel.obscureNewPassword
+                    ? Icons.visibility_off
+                    : Icons.visibility,
               ),
-              onPressed: () => _toggleObscureText('new'),
+              onPressed: viewModel.toggleNewPasswordVisibility,
             ),
           ),
-          validator: widget.newPasswordValidator,
+          validator: newPasswordValidator,
         ),
         const SizedBox(height: 20),
         TextFormField(
-          controller: widget.confirmNewPasswordController,
-          obscureText: _obscureConfirmNewPassword,
+          controller: confirmNewPasswordController,
+          obscureText: viewModel.obscureConfirmNewPassword,
           decoration: InputDecoration(
             hintText: 'Confirm New Password',
             filled: true,
@@ -72,14 +83,14 @@ class _ResetPasswordFormWidgetState extends State<ResetPasswordFormWidget> {
             ),
             suffixIcon: IconButton(
               icon: Icon(
-                _obscureConfirmNewPassword
+                viewModel.obscureConfirmNewPassword
                     ? Icons.visibility_off
                     : Icons.visibility,
               ),
-              onPressed: () => _toggleObscureText('confirm'),
+              onPressed: viewModel.toggleConfirmPasswordVisibility,
             ),
           ),
-          validator: widget.confirmNewPasswordValidator,
+          validator: confirmNewPasswordValidator,
         ),
       ],
     );

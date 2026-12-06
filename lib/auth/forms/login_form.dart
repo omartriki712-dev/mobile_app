@@ -1,94 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/app_theme.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
-import 'package:mobile_app/data/api/utils.dart';
+import 'package:mobile_app/auth/viewmodels/login_view_model.dart';
 import 'package:provider/provider.dart';
 
-class LoginForm extends StatefulWidget {
+class LoginForm extends StatelessWidget {
   const LoginForm({super.key});
 
   @override
-  State<LoginForm> createState() => _LoginFormState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<LoginViewModel>(
+      create: (context) =>
+          LoginViewModel(authService: context.read<AuthService>()),
+      child: const _LoginFormView(),
+    );
+  }
 }
 
-class _LoginFormState extends State<LoginForm> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
-  bool _isPasswordVisible = false;
-  String? _errorMessage;
+class _LoginFormView extends StatelessWidget {
+  const _LoginFormView();
 
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _login() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final authService = Provider.of<AuthService>(context, listen: false);
-      final result = await authService.login(
-        _emailController.text.trim(),
-        _passwordController.text,
-      );
-
-      if (!mounted) return;
-
-      if (result['access'] != null) {
-        final accessToken = result['access'].toString();
-        final role = result['role']?.toString() ?? '';
-        final username =
-            result['username']?.toString() ?? _emailController.text.trim();
-        final refreshToken = result['refresh']?.toString();
-
-        await Future.wait([
-          secureStorage.write(key: 'access', value: accessToken),
-          secureStorage.write(key: 'role', value: role),
-          secureStorage.write(key: 'username', value: username),
-          if (refreshToken != null && refreshToken.isNotEmpty)
-            secureStorage.write(key: 'refresh', value: refreshToken),
-        ]);
-
-        if (!mounted) return;
-        Navigator.pushReplacementNamed(context, '/');
-      } else {
-        setState(() {
-          _errorMessage = result['message'] ?? 'An unknown error occurred.';
-        });
-      }
-    } on FormatException catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = e.message;
-        });
-      }
-    } on Exception {
-      if (mounted) {
-        setState(() {
-          _errorMessage =
-              'Unable to sign in right now. Check your connection and try again.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
+  Future<void> _submit(BuildContext context, LoginViewModel viewModel) async {
+    final success = await viewModel.login();
+    if (!success || !context.mounted) return;
+    Navigator.pushReplacementNamed(context, '/');
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<LoginViewModel>();
     const Color bgGrey = Color(0xFFE9E9E9);
 
     return Scaffold(
@@ -99,7 +39,7 @@ class _LoginFormState extends State<LoginForm> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: Form(
-              key: _formKey,
+              key: viewModel.formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -127,8 +67,8 @@ class _LoginFormState extends State<LoginForm> {
                   ),
                   const SizedBox(height: 28),
                   TextFormField(
-                    controller: _emailController,
-                    enabled: !_isLoading,
+                    controller: viewModel.emailController,
+                    enabled: !viewModel.isLoading,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     style: const TextStyle(
@@ -182,16 +122,16 @@ class _LoginFormState extends State<LoginForm> {
                   ),
                   const SizedBox(height: 18),
                   TextFormField(
-                    controller: _passwordController,
-                    enabled: !_isLoading,
-                    obscureText: !_isPasswordVisible,
+                    controller: viewModel.passwordController,
+                    enabled: !viewModel.isLoading,
+                    obscureText: !viewModel.isPasswordVisible,
                     textInputAction: TextInputAction.done,
                     style: const TextStyle(
                       color: AppColors.inputText,
                       fontSize: 16,
                     ),
                     autofillHints: const [AutofillHints.password],
-                    onFieldSubmitted: (_) => _login(),
+                    onFieldSubmitted: (_) => _submit(context, viewModel),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
                         return 'Password is required.';
@@ -217,16 +157,14 @@ class _LoginFormState extends State<LoginForm> {
                         size: 20,
                       ),
                       suffixIcon: IconButton(
-                        tooltip: _isPasswordVisible
+                        tooltip: viewModel.isPasswordVisible
                             ? 'Hide password'
                             : 'Show password',
-                        onPressed: _isLoading
+                        onPressed: viewModel.isLoading
                             ? null
-                            : () => setState(
-                                () => _isPasswordVisible = !_isPasswordVisible,
-                              ),
+                            : viewModel.togglePasswordVisibility,
                         icon: Icon(
-                          _isPasswordVisible
+                          viewModel.isPasswordVisible
                               ? Icons.visibility_off
                               : Icons.visibility,
                           color: Colors.black54,
@@ -247,13 +185,13 @@ class _LoginFormState extends State<LoginForm> {
                       ),
                     ),
                   ),
-                  if (_errorMessage != null)
+                  if (viewModel.errorMessage != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12.0),
                       child: Semantics(
                         liveRegion: true,
                         child: Text(
-                          _errorMessage!,
+                          viewModel.errorMessage!,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -264,7 +202,9 @@ class _LoginFormState extends State<LoginForm> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _isLoading ? null : _login,
+                      onPressed: viewModel.isLoading
+                          ? null
+                          : () => _submit(context, viewModel),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.accentBlue,
                         foregroundColor: Colors.white,
@@ -274,7 +214,7 @@ class _LoginFormState extends State<LoginForm> {
                         ),
                         elevation: 0,
                       ),
-                      child: _isLoading
+                      child: viewModel.isLoading
                           ? const SizedBox(
                               height: 22,
                               width: 22,
@@ -308,7 +248,7 @@ class _LoginFormState extends State<LoginForm> {
                         ),
                       ),
                       TextButton(
-                        onPressed: _isLoading
+                        onPressed: viewModel.isLoading
                             ? null
                             : () => Navigator.pushNamed(
                                 context,

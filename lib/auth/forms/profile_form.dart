@@ -1,307 +1,209 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/auth/viewmodels/profile_view_model.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/profile_skeleton.dart';
 import 'package:provider/provider.dart';
 
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/profile_skeleton.dart';
-
-class ProfileForm extends StatefulWidget {
+class ProfileForm extends StatelessWidget {
   const ProfileForm({super.key});
 
   @override
-  State<ProfileForm> createState() => _ProfileFormState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<ProfileViewModel>(
+      create: (context) =>
+          ProfileViewModel(authService: context.read<AuthService>())
+            ..loadProfile(),
+      child: const _ProfileFormView(),
+    );
+  }
 }
 
-class _ProfileFormState extends State<ProfileForm> {
-  Future<Map<String, dynamic>?>? _profileFuture;
-  final _formKey = GlobalKey<FormState>();
-  final _passwordFormKey = GlobalKey<FormState>();
-  late AuthService _authService;
-  final _firstnameController = TextEditingController();
-  final _lastnameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _newPasswordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-  late bool _isLoading = false;
-  late bool _isUpdatingProfile = false;
-  late bool _isUpdatingPassword = false;
-  late bool _isLoggingOut = false;
+class _ProfileFormView extends StatelessWidget {
+  const _ProfileFormView();
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    setState(() {
-      _isLoading = true;
-    });
-    if (mounted) {
-      _authService = Provider.of<AuthService>(context);
-      _profileFuture = _getProfile();
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _firstnameController.dispose();
-    _lastnameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _newPasswordController.dispose();
-    _confirmPasswordController.dispose();
-    super.dispose();
-  }
-
-  Future<Map<String, dynamic>?> _getProfile() async {
-    final profile = await _authService.getProfile();
-    _firstnameController.text = profile['firstname'];
-    _lastnameController.text = profile['lastname'];
-    _emailController.text = profile['email'];
-    return profile;
-  }
-
-  Future<void> _logout(String email) async {
-    setState(() {
-      _isLoggingOut = true;
-    });
-    try {
-      final data = await _authService.logout();
-      if (data['status'] == 200) {
-        if (mounted) {
-          Navigator.pushReplacementNamed(context, '/login');
-        }
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logout failed. Please try again.')),
-        );
-        setState(() {
-          _isLoggingOut = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _updateProfile() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() {
-        _isUpdatingProfile = true;
-      });
-      try {
-        final authService = Provider.of<AuthService>(context, listen: false);
-        await authService.updateProfile({
-          'firstname': _firstnameController.text,
-          'lastname': _lastnameController.text,
-          'email': _emailController.text,
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Profile updated successfully')),
-          );
-          setState(() {
-            _isUpdatingProfile = false;
-          });
-        }
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to update profile. Please try again.'),
-            ),
-          );
-          setState(() {
-            _isUpdatingProfile = false;
-          });
-        }
-      }
-    }
-  }
-
-  Future<void> _updatePassword() async {
-    if (_passwordFormKey.currentState!.validate()) {
-      setState(() {
-        _isUpdatingPassword = true;
-      });
-      try {
-        final authService = Provider.of<AuthService>(context, listen: false);
-        await authService.updatePassword({
-          'current_password': _passwordController.text,
-          'new_password': _newPasswordController.text,
-        });
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Password updated successfully')),
-          );
-          setState(() {
-            _isUpdatingPassword = false;
-          });
-          _passwordController.clear();
-          _newPasswordController.clear();
-          _confirmPasswordController.clear();
-        }
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to update password. Please try again.'),
-            ),
-          );
-          setState(() {
-            _isUpdatingPassword = false;
-          });
-        }
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[200],
-      body: _isLoading
-          ? ProfileSkeleton()
-          : Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Container(
-              width: 400,
-              padding: const EdgeInsets.all(30.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(15.0),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Profile Information',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  FutureBuilder<Map<String, dynamic>?>(
-                    future: _profileFuture,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState ==
-                          ConnectionState.waiting) {
-                        return const Center(
-                          child: CircularProgressIndicator(),
-                        );
-                      } else if (snapshot.hasError) {
-                        return Text('Error: ${snapshot.error}');
-                      } else if (snapshot.hasData) {
-                        final user = snapshot.data!;
-                        return Center(
-                          child: Column(
-                            children: [
-                              const CircleAvatar(
-                                radius: 50,
-                                child: Icon(Icons.person, size: 50),
-                              ),
-                              const SizedBox(height: 20),
-                              Text(
-                                '${user['firstname']} ${user['lastname']}',
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                user['email'],
-                                style: const TextStyle(fontSize: 16),
-                              ),
-                            ],
-                          ),
-                        );
-                      } else {
-                        return const Text('No user found.');
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 30),
-                  const Divider(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Edit Profile',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _buildEditProfileForm(),
-                  const SizedBox(height: 30),
-                  const Divider(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Change Password',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _buildEditPasswordForm(),
-                  const SizedBox(height: 30),
-                  ElevatedButton(
-                    onPressed:
-                    _isLoggingOut ||
-                        _isUpdatingProfile ||
-                        _isUpdatingPassword
-                        ? null
-                        : () => _logout(_emailController.text),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      minimumSize: const Size(double.infinity, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                    ),
-                    child: _isLoggingOut
-                        ? const SizedBox(
-                      height: 24,
-                      width: 24,
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.white,
-                        ),
-                        strokeWidth: 2,
-                      ),
-                    )
-                        : const Text(
-                      'Logout',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+  Future<void> _updateProfile(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) async {
+    final ok = await viewModel.updateProfile();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Profile updated successfully'
+              : 'Failed to update profile. Please try again.',
         ),
       ),
     );
   }
 
-  Widget _buildEditProfileForm() {
+  Future<void> _updatePassword(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) async {
+    final ok = await viewModel.updatePassword();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Password updated successfully'
+              : 'Failed to update password. Please try again.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logout(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) async {
+    final ok = await viewModel.logout();
+    if (!context.mounted) return;
+    if (ok) {
+      Navigator.pushReplacementNamed(context, '/login');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logout failed. Please try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<ProfileViewModel>();
+
+    return Scaffold(
+      backgroundColor: Colors.grey[200],
+      body: viewModel.isLoading
+          ? ProfileSkeleton()
+          : Center(
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Container(
+                    width: 400,
+                    padding: const EdgeInsets.all(30.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15.0),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Profile Information',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        if (viewModel.profileError != null)
+                          Text('Error: ${viewModel.profileError}')
+                        else if (viewModel.profile != null)
+                          Center(
+                            child: Column(
+                              children: [
+                                const CircleAvatar(
+                                  radius: 50,
+                                  child: Icon(Icons.person, size: 50),
+                                ),
+                                const SizedBox(height: 20),
+                                Text(
+                                  '${viewModel.profile!['firstname']} ${viewModel.profile!['lastname']}',
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  viewModel.profile!['email']?.toString() ?? '',
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          const Text('No user found.'),
+                        const SizedBox(height: 30),
+                        const Divider(),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Edit Profile',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _buildEditProfileForm(context, viewModel),
+                        const SizedBox(height: 30),
+                        const Divider(),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Change Password',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        _buildEditPasswordForm(context, viewModel),
+                        const SizedBox(height: 30),
+                        ElevatedButton(
+                          onPressed:
+                              viewModel.isLoggingOut ||
+                                  viewModel.isUpdatingProfile ||
+                                  viewModel.isUpdatingPassword
+                              ? null
+                              : () => _logout(context, viewModel),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            minimumSize: const Size(double.infinity, 50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10.0),
+                            ),
+                          ),
+                          child: viewModel.isLoggingOut
+                              ? const SizedBox(
+                                  height: 24,
+                                  width: 24,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Logout',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildEditProfileForm(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) {
     return Form(
-      key: _formKey,
+      key: viewModel.formKey,
       child: Column(
         children: [
           TextFormField(
-            controller: _firstnameController,
-            enabled: !_isUpdatingProfile && !_isLoggingOut,
+            controller: viewModel.firstnameController,
+            enabled: !viewModel.isUpdatingProfile && !viewModel.isLoggingOut,
             decoration: InputDecoration(
               hintText: 'First Name',
               filled: true,
@@ -320,8 +222,8 @@ class _ProfileFormState extends State<ProfileForm> {
           ),
           const SizedBox(height: 20),
           TextFormField(
-            controller: _lastnameController,
-            enabled: !_isUpdatingProfile && !_isLoggingOut,
+            controller: viewModel.lastnameController,
+            enabled: !viewModel.isUpdatingProfile && !viewModel.isLoggingOut,
             decoration: InputDecoration(
               hintText: 'Last Name',
               filled: true,
@@ -340,8 +242,8 @@ class _ProfileFormState extends State<ProfileForm> {
           ),
           const SizedBox(height: 20),
           TextFormField(
-            controller: _emailController,
-            enabled: !_isUpdatingProfile && !_isLoggingOut,
+            controller: viewModel.emailController,
+            enabled: !viewModel.isUpdatingProfile && !viewModel.isLoggingOut,
             decoration: InputDecoration(
               hintText: 'Email',
               filled: true,
@@ -361,9 +263,11 @@ class _ProfileFormState extends State<ProfileForm> {
           const SizedBox(height: 30),
           ElevatedButton(
             onPressed:
-            _isUpdatingProfile || _isLoggingOut || _isUpdatingPassword
+                viewModel.isUpdatingProfile ||
+                    viewModel.isLoggingOut ||
+                    viewModel.isUpdatingPassword
                 ? null
-                : _updateProfile,
+                : () => _updateProfile(context, viewModel),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue,
               minimumSize: const Size(double.infinity, 50),
@@ -371,33 +275,36 @@ class _ProfileFormState extends State<ProfileForm> {
                 borderRadius: BorderRadius.circular(10.0),
               ),
             ),
-            child: _isUpdatingProfile
+            child: viewModel.isUpdatingProfile
                 ? const SizedBox(
-              height: 24,
-              width: 24,
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                strokeWidth: 2,
-              ),
-            )
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      strokeWidth: 2,
+                    ),
+                  )
                 : const Text(
-              'Update Profile',
-              style: TextStyle(color: Colors.white),
-            ),
+                    'Update Profile',
+                    style: TextStyle(color: Colors.white),
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildEditPasswordForm() {
+  Widget _buildEditPasswordForm(
+    BuildContext context,
+    ProfileViewModel viewModel,
+  ) {
     return Form(
-      key: _passwordFormKey,
+      key: viewModel.passwordFormKey,
       child: Column(
         children: [
           TextFormField(
-            controller: _passwordController,
-            enabled: !_isUpdatingPassword && !_isLoggingOut,
+            controller: viewModel.passwordController,
+            enabled: !viewModel.isUpdatingPassword && !viewModel.isLoggingOut,
             obscureText: true,
             decoration: InputDecoration(
               hintText: 'Current Password',
@@ -417,8 +324,8 @@ class _ProfileFormState extends State<ProfileForm> {
           ),
           const SizedBox(height: 20),
           TextFormField(
-            controller: _newPasswordController,
-            enabled: !_isUpdatingPassword && !_isLoggingOut,
+            controller: viewModel.newPasswordController,
+            enabled: !viewModel.isUpdatingPassword && !viewModel.isLoggingOut,
             obscureText: true,
             decoration: InputDecoration(
               hintText: 'New Password',
@@ -438,8 +345,8 @@ class _ProfileFormState extends State<ProfileForm> {
           ),
           const SizedBox(height: 20),
           TextFormField(
-            controller: _confirmPasswordController,
-            enabled: !_isUpdatingPassword && !_isLoggingOut,
+            controller: viewModel.confirmPasswordController,
+            enabled: !viewModel.isUpdatingPassword && !viewModel.isLoggingOut,
             obscureText: true,
             decoration: InputDecoration(
               hintText: 'Confirm New Password',
@@ -454,7 +361,7 @@ class _ProfileFormState extends State<ProfileForm> {
               if (value == null || value.isEmpty) {
                 return 'Please confirm your new password';
               }
-              if (value != _newPasswordController.text) {
+              if (value != viewModel.newPasswordController.text) {
                 return 'Passwords do not match';
               }
               return null;
@@ -463,9 +370,11 @@ class _ProfileFormState extends State<ProfileForm> {
           const SizedBox(height: 30),
           ElevatedButton(
             onPressed:
-            _isUpdatingPassword || _isLoggingOut || _isUpdatingProfile
+                viewModel.isUpdatingPassword ||
+                    viewModel.isLoggingOut ||
+                    viewModel.isUpdatingProfile
                 ? null
-                : _updatePassword,
+                : () => _updatePassword(context, viewModel),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue,
               minimumSize: const Size(double.infinity, 50),
@@ -473,19 +382,19 @@ class _ProfileFormState extends State<ProfileForm> {
                 borderRadius: BorderRadius.circular(10.0),
               ),
             ),
-            child: _isUpdatingPassword
+            child: viewModel.isUpdatingPassword
                 ? const SizedBox(
-              height: 24,
-              width: 24,
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                strokeWidth: 2,
-              ),
-            )
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      strokeWidth: 2,
+                    ),
+                  )
                 : const Text(
-              'Update Password',
-              style: TextStyle(color: Colors.white),
-            ),
+                    'Update Password',
+                    style: TextStyle(color: Colors.white),
+                  ),
           ),
         ],
       ),

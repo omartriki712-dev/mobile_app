@@ -1,116 +1,63 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/auth/viewmodels/otp_verification_view_model.dart';
 import 'package:provider/provider.dart';
 
-class OtpVerificationForm extends StatefulWidget {
-  const OtpVerificationForm({super.key});
+class OtpVerificationForm extends StatelessWidget {
+  const OtpVerificationForm({super.key, this.email});
+
+  final String? email;
 
   @override
-  State<OtpVerificationForm> createState() => _OtpVerificationFormState();
+  Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final resolvedEmail =
+        email ?? (args is Map ? args['email']?.toString() : null) ?? '';
+
+    return ChangeNotifierProvider<OtpVerificationViewModel>(
+      create: (context) => OtpVerificationViewModel(
+        authService: context.read<AuthService>(),
+        email: resolvedEmail,
+      ),
+      child: const _OtpVerificationView(),
+    );
+  }
 }
 
-class _OtpVerificationFormState extends State<OtpVerificationForm> {
-  late String email = '';
-  final _form = GlobalKey<FormState>();
-  final _otpController = TextEditingController();
-  late AuthService _authService;
-  late String _error = '';
-  late bool _isLoading = false;
-  late bool _isResending = false;
+class _OtpVerificationView extends StatelessWidget {
+  const _OtpVerificationView();
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    if (args != null) {
-      setState(() {
-        email = args['email'];
-      });
-    }
+  Future<void> _verify(
+    BuildContext context,
+    OtpVerificationViewModel viewModel,
+  ) async {
+    final verified = await viewModel.verifyOtp();
+    if (!verified || !context.mounted) return;
+    Navigator.pushNamed(
+      context,
+      '/change_password',
+      arguments: {'email': viewModel.email},
+    );
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _authService = Provider.of<AuthService>(context, listen: false);
-    _error = '';
-  }
-
-  @override
-  void dispose() {
-    _otpController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _verifyOtp() async {
-    setState(() {
-      _isLoading = true;
-      _error = '';
-    });
-
-    try {
-      final data = await _authService.verifyOtp(email, _otpController.text.trim());
-      if (!mounted) return;
-
-      if (data['status'] == 200) {
-        Navigator.pushNamed(
-          context,
-          '/change_password',
-          arguments: {'email': email},
-        );
-      } else {
-        setState(() {
-          _error = data['message'];
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = 'An error occurred. Please try again.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _resendOtp() async {
-    setState(() {
-      _isResending = true;
-      _error = '';
-    });
-
-    try {
-      await _authService.sendOtp(email);
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('OTP sent successfully to $email'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _error = 'Failed to resend OTP. Try again.';
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isResending = false;
-        });
-      }
-    }
+  Future<void> _resend(
+    BuildContext context,
+    OtpVerificationViewModel viewModel,
+  ) async {
+    final sent = await viewModel.resendOtp();
+    if (!sent || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('OTP sent successfully to ${viewModel.email}'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<OtpVerificationViewModel>();
+
     return Scaffold(
       backgroundColor: Colors.grey[200],
       body: Center(
@@ -125,11 +72,11 @@ class _OtpVerificationFormState extends State<OtpVerificationForm> {
                 borderRadius: BorderRadius.circular(15.0),
               ),
               child: Form(
-                key: _form,
+                key: viewModel.formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_error.isNotEmpty)
+                    if (viewModel.error.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 20.0),
                         child: Card(
@@ -146,7 +93,7 @@ class _OtpVerificationFormState extends State<OtpVerificationForm> {
                             child: Padding(
                               padding: const EdgeInsets.all(10.0),
                               child: Text(
-                                _error,
+                                viewModel.error,
                                 style: TextStyle(
                                   color: Theme.of(
                                     context,
@@ -176,87 +123,92 @@ class _OtpVerificationFormState extends State<OtpVerificationForm> {
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                       ),
-                      controller: _otpController,
-                      enabled: !_isLoading && !_isResending,
+                      controller: viewModel.otpController,
+                      enabled: !viewModel.isLoading && !viewModel.isResending,
                     ),
                     const SizedBox(height: 30),
                     ElevatedButton(
-                      onPressed: _isLoading || _isResending ? null : _verifyOtp,
+                      onPressed: viewModel.isLoading || viewModel.isResending
+                          ? null
+                          : () => _verify(context, viewModel),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                        _isLoading ? Colors.blue.shade300 : Colors.blue,
+                        backgroundColor: viewModel.isLoading
+                            ? Colors.blue.shade300
+                            : Colors.blue,
                         minimumSize: const Size(double.infinity, 50),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                       ),
-                      child: _isLoading
-                          ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                              strokeWidth: 2,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'Verifying...',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        ],
-                      )
+                      child: viewModel.isLoading
+                          ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Verifying...',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            )
                           : const Text(
-                        'Verify',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                              'Verify',
+                              style: TextStyle(color: Colors.white),
+                            ),
                     ),
                     const SizedBox(height: 20),
                     ElevatedButton(
-                      onPressed: _isLoading || _isResending ? null : _resendOtp,
+                      onPressed: viewModel.isLoading || viewModel.isResending
+                          ? null
+                          : () => _resend(context, viewModel),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                        _isResending ? Colors.grey.shade400 : Colors.grey,
+                        backgroundColor: viewModel.isResending
+                            ? Colors.grey.shade400
+                            : Colors.grey,
                         minimumSize: const Size(double.infinity, 50),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                       ),
-                      child: _isResending
-                          ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                              strokeWidth: 2,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Text(
-                            'Sending...',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        ],
-                      )
+                      child: viewModel.isResending
+                          ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Sending...',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            )
                           : const Text(
-                        "Resend OTP",
-                        style: TextStyle(color: Colors.white),
-                      ),
+                              'Resend OTP',
+                              style: TextStyle(color: Colors.white),
+                            ),
                     ),
                     const SizedBox(height: 20),
                     TextButton(
-                      onPressed: () async {
-                        if (!mounted) return;
+                      onPressed: () {
                         Navigator.pushNamed(context, '/login');
                       },
                       child: const Text('Return to login'),

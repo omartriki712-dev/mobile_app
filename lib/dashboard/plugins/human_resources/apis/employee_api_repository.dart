@@ -53,7 +53,6 @@ class EmployeeApiRepository extends PaginatedPostTypeCrudManager<Employee> {
       'department': employee.departmentId.toString(),
       'role': 'employee',
       'has_access_to_mobile_app': employee.hasAccessToMobileApp ? '1' : '0',
-      // The server's create service expects the optional image key to be present.
       'image': '',
     });
 

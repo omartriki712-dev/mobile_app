@@ -1,50 +1,48 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/departments_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/forms/add_employee_form.dart';
-import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/add_employee_page_view_model.dart';
 import 'package:provider/provider.dart';
 
-class AddEmployeePage extends StatefulWidget {
+class AddEmployeePage extends StatelessWidget {
   const AddEmployeePage({super.key});
 
   @override
-  State<AddEmployeePage> createState() => _AddEmployeePageState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<AddEmployeePageViewModel>(
+      create: (context) => AddEmployeePageViewModel(
+        departmentsActions: context.read<DepartmentsActions>(),
+      )..loadDepartments(),
+      child: const _AddEmployeePageView(),
+    );
+  }
 }
 
-class _AddEmployeePageState extends State<AddEmployeePage> {
-  late Future<List<Department>> _departmentsFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _departmentsFuture = context.read<DepartmentsActions>().getDepartments();
-  }
+class _AddEmployeePageView extends StatelessWidget {
+  const _AddEmployeePageView();
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<AddEmployeePageViewModel>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Add employee')),
-      body: FutureBuilder<List<Department>>(
-        future: _departmentsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: Builder(
+        builder: (context) {
+          if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError) {
+          if (viewModel.error != null) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Could not load departments: ${snapshot.error}'),
+                    Text('Could not load departments: ${viewModel.error}'),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () => setState(
-                        () => _departmentsFuture = context
-                            .read<DepartmentsActions>()
-                            .getDepartments(),
-                      ),
+                      onPressed: viewModel.loadDepartments,
                       child: const Text('Try again'),
                     ),
                   ],
@@ -53,8 +51,7 @@ class _AddEmployeePageState extends State<AddEmployeePage> {
             );
           }
 
-          final departments = snapshot.data ?? const <Department>[];
-          if (departments.isEmpty) {
+          if (viewModel.departments.isEmpty) {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -66,7 +63,7 @@ class _AddEmployeePageState extends State<AddEmployeePage> {
             );
           }
 
-          return AddEmployeeForm(departments: departments);
+          return AddEmployeeForm(departments: viewModel.departments);
         },
       ),
     );

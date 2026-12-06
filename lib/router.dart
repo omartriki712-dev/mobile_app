@@ -25,11 +25,12 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/emp
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/employer_vat_rate_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics/vat_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/suppliers_screen.dart';
+import 'package:mobile_app/public/pages/maintenance_screen.dart';
 import 'package:mobile_app/public/pages/onboarding_first_screen.dart';
 import 'package:mobile_app/public/pages/onboarding_screen.dart';
 import 'package:mobile_app/public/pages/privacy_policy_screen.dart';
 import 'package:mobile_app/screens/leaderboard.dart';
-import 'package:mobile_app/screens/statistics_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/statistics_screen.dart';
 import 'package:mobile_app/widgets/role_based_page.dart';
 import 'package:mobile_app/widgets/employer_only_page.dart';
 
@@ -49,12 +50,14 @@ class AppRouter {
     '/auth/otp_verify': (context) => const OtpVerificationScreen(),
     '/auth/change_password': (context) => const ChangePasswordScreen(),
     '/privacy-policy': (context) => const PrivacyPolicyScreen(showAppBar: true),
+    '/maintenance': (context) => const MaintenanceScreen(),
   };
 
   // Routes for the Main Application (top-level screens)
   static final Map<String, WidgetBuilder> _mainScreenRoutes = {
     '/': (context) => const DashboardScreen(),
     '/dashboard': (context) => const DashboardScreen(),
+    '/maintenance': (context) => const MaintenanceScreen(),
     '/dashboard/qrcode-scanner/invoices/employee': (context) =>
         const InvoiceEmployeePage(),
     '/dashboard/plugins/qrcode_scanner/invoice/employee': (context) =>
@@ -113,6 +116,7 @@ class AppRouter {
     '/leaderboard': (context) => const Leaderboard(),
     '/privacy-policy': (context) =>
         const PrivacyPolicyScreen(showAppBar: false),
+    '/maintenance': (context) => const MaintenanceScreen(),
   };
 
   // --- Route Generators ---

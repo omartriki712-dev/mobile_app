@@ -33,6 +33,10 @@ class DashboardLayout extends StatelessWidget {
     DashboardDestination('Profile', '/profile', Icons.person_outline_rounded),
   ];
 
+  static const _drawerTabs = <DashboardDestination>[
+    DashboardDestination('Invoices', '/invoices', Icons.receipt_long_rounded),
+  ];
+
   static const _tools = <DashboardDestination>[
     DashboardDestination(
       'Suppliers',
@@ -78,6 +82,7 @@ class DashboardLayout extends StatelessWidget {
     '/vat-rate': 'VAT rate analysis',
     '/leaderboard': 'Leaderboard',
     '/privacy-policy': 'Privacy Policy',
+    '/maintenance': 'Maintenance',
   };
 
   static const _bottomNavItems = <DashboardBottomNavItem>[
@@ -123,7 +128,7 @@ class DashboardLayout extends StatelessWidget {
               collapsed: false,
               inDrawer: true,
               showEmployerTools: showEmployerTools,
-              tabs: tabs,
+              tabs: _drawerTabs,
               tools: _tools,
               employerTools: _employerTools,
               onNavigate: onNavigate,
@@ -163,10 +168,7 @@ class DashboardLayout extends StatelessWidget {
                         const SizedBox(height: 18),
                       ],
                       Expanded(
-                        child: ColoredBox(
-                          color: Colors.white,
-                          child: content,
-                        ),
+                        child: ColoredBox(color: Colors.white, child: content),
                       ),
                     ],
                   ),
@@ -203,7 +205,8 @@ class DashboardHeader extends StatelessWidget {
             builder: (buttonContext) => IconButton(
               tooltip: 'Open menu',
               onPressed:
-                  onMenuPressed ?? () => Scaffold.of(buttonContext).openDrawer(),
+                  onMenuPressed ??
+                  () => Scaffold.of(buttonContext).openDrawer(),
               icon: const Icon(Icons.menu_rounded, color: Colors.white),
             ),
           ),

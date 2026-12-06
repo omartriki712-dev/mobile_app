@@ -1,84 +1,73 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app/schema/leaderboard_user.dart';
-import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/leaderboard_skeleton.dart';
+import 'package:mobile_app/screens/viewmodels/leaderboard_view_model.dart';
+import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:provider/provider.dart';
 
-class Leaderboard extends StatefulWidget {
+class Leaderboard extends StatelessWidget {
   const Leaderboard({super.key});
 
   @override
-  State<Leaderboard> createState() => _LeaderboardState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<LeaderboardViewModel>(
+      create: (context) => LeaderboardViewModel(
+        leaderboardService: context.read<LeaderboardService>(),
+      )..loadLeaderboard(),
+      child: const _LeaderboardView(),
+    );
+  }
 }
 
-class _LeaderboardState extends State<Leaderboard> {
-  late Future<List<LeaderboardUser>> _leaderboardFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadLeaderboard();
-  }
-
-  void _loadLeaderboard() {
-    final service = Provider.of<LeaderboardService>(context, listen: false);
-    setState(() {
-      _leaderboardFuture = service.getLeaderboard();
-    });
-  }
+class _LeaderboardView extends StatelessWidget {
+  const _LeaderboardView();
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<LeaderboardViewModel>();
+
     return Scaffold(
       body: Column(
         children: [
           Expanded(
-            child: FutureBuilder<List<LeaderboardUser>>(
-              future: _leaderboardFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+            child: Builder(
+              builder: (context) {
+                if (viewModel.isLoading) {
                   return const LeaderboardSkeleton();
-                } else if (snapshot.hasError) {
+                }
+                if (viewModel.errorMessage != null) {
                   return Center(
-                    child: Text('Error: ${snapshot.error.toString()}'),
-                  );
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text("No data found."));
-                } else {
-                  final users = snapshot.data!;
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    itemCount: users.length,
-                    itemBuilder: (context, index) {
-                      final user = users[index];
-                      return _buildLeaderboardItem(
-                        rank: _getRankString(index + 1),
-                        name: '${user.firstname} ${user.lastname}',
-                        metric: 'Most Receipts Entered',
-                        value: user.totalScans.toString(),
-                        avatarUrl: user.imageUrl ??
-                            'https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}',
-                        totalScans: user.totalScans.toString(),
-                        totalNetScanned:
-                        '\$${user.totalNet.toStringAsFixed(2)}',
-                        totalVat: '\$${user.totalVat.toStringAsFixed(2)}',
-                      );
-                    },
+                    child: Text('Error: ${viewModel.errorMessage}'),
                   );
                 }
+                final users = viewModel.users;
+                if (users.isEmpty) {
+                  return const Center(child: Text('No data found.'));
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  itemCount: users.length,
+                  itemBuilder: (context, index) {
+                    final user = users[index];
+                    return _buildLeaderboardItem(
+                      rank: viewModel.rankLabel(index + 1),
+                      name: '${user.firstname} ${user.lastname}',
+                      metric: 'Most Receipts Entered',
+                      value: user.totalScans.toString(),
+                      avatarUrl:
+                          user.imageUrl ??
+                          'https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}',
+                      totalScans: user.totalScans.toString(),
+                      totalNetScanned: '\$${user.totalNet.toStringAsFixed(2)}',
+                      totalVat: '\$${user.totalVat.toStringAsFixed(2)}',
+                    );
+                  },
+                );
               },
             ),
           ),
         ],
       ),
     );
-  }
-
-  String _getRankString(int rank) {
-    if (rank == 1) return '1st';
-    if (rank == 2) return '2nd';
-    if (rank == 3) return '3rd';
-    return '${rank}th';
   }
 
   Widget _buildLeaderboardItem({

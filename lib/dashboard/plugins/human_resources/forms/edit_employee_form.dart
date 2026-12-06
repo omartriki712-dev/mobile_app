@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/edit_employee_view_model.dart';
 import 'package:provider/provider.dart';
 
-class EditEmployeeForm extends StatefulWidget {
+class EditEmployeeForm extends StatelessWidget {
   const EditEmployeeForm({
     super.key,
     required this.employee,
@@ -12,97 +13,65 @@ class EditEmployeeForm extends StatefulWidget {
   final Employee employee;
 
   @override
-  State<EditEmployeeForm> createState() => _EditEmployeeFormState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<EditEmployeeViewModel>(
+      create: (context) => EditEmployeeViewModel(
+        employeesActions: context.read<EmployeesActions>(),
+        employee: employee,
+      ),
+      child: const _EditEmployeeFormView(),
+    );
+  }
 }
 
-class _EditEmployeeFormState extends State<EditEmployeeForm> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _firstNameController;
-  late final TextEditingController _lastNameController;
-  late final TextEditingController _phoneController;
-  late bool _hasAppAccess;
-  bool _isSaving = false;
-  String? _error;
+class _EditEmployeeFormView extends StatelessWidget {
+  const _EditEmployeeFormView();
 
-  @override
-  void initState() {
-    super.initState();
-    _firstNameController = TextEditingController(
-      text: widget.employee.firstName,
-    );
-    _lastNameController = TextEditingController(text: widget.employee.lastName);
-    _phoneController = TextEditingController(text: widget.employee.phone);
-    _hasAppAccess = widget.employee.hasAccessToMobileApp;
-  }
+  Future<void> _submit(
+    BuildContext context,
+    EditEmployeeViewModel viewModel,
+  ) async {
+    final updated = await viewModel.submit();
+    if (!updated || !context.mounted) return;
 
-  @override
-  void dispose() {
-    _firstNameController.dispose();
-    _lastNameController.dispose();
-    _phoneController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _isSaving = true;
-      _error = null;
-    });
-    try {
-      await context.read<EmployeesActions>().updateEmployee(
-        Employee(
-          id: widget.employee.id,
-          firstName: _firstNameController.text.trim(),
-          lastName: _lastNameController.text.trim(),
-          phone: _phoneController.text.trim(),
-          hasAccessToMobileApp: _hasAppAccess,
-          invoiceCount: widget.employee.invoiceCount,
-          imageUrl: widget.employee.imageUrl,
-        ),
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Employee updated')));
-      Navigator.of(context).pop(true);
-    } catch (error) {
-      if (mounted) setState(() => _error = 'Could not update employee: $error');
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
-    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Employee updated')));
+    Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<EditEmployeeViewModel>();
+
     return Form(
-      key: _formKey,
+      key: viewModel.formKey,
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: Colors.red)),
+          if (viewModel.error != null) ...[
+            Text(viewModel.error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 12),
           ],
           TextFormField(
-            controller: _firstNameController,
-            enabled: !_isSaving,
+            controller: viewModel.firstNameController,
+            enabled: !viewModel.isSaving,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(labelText: 'First name'),
             validator: _requiredField,
           ),
           const SizedBox(height: 16),
           TextFormField(
-            controller: _lastNameController,
-            enabled: !_isSaving,
+            controller: viewModel.lastNameController,
+            enabled: !viewModel.isSaving,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(labelText: 'Last name'),
             validator: _requiredField,
           ),
           const SizedBox(height: 16),
           TextFormField(
-            controller: _phoneController,
-            enabled: !_isSaving,
+            controller: viewModel.phoneController,
+            enabled: !viewModel.isSaving,
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(labelText: 'Phone number'),
             validator: _requiredField,
@@ -110,10 +79,8 @@ class _EditEmployeeFormState extends State<EditEmployeeForm> {
           const SizedBox(height: 12),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
-            value: _hasAppAccess,
-            onChanged: _isSaving
-                ? null
-                : (value) => setState(() => _hasAppAccess = value),
+            value: viewModel.hasAppAccess,
+            onChanged: viewModel.isSaving ? null : viewModel.setHasAppAccess,
             title: const Text('Mobile app access'),
             subtitle: const Text('Allow this employee to sign in to the app'),
           ),
@@ -121,8 +88,10 @@ class _EditEmployeeFormState extends State<EditEmployeeForm> {
           SizedBox(
             height: 50,
             child: FilledButton(
-              onPressed: _isSaving ? null : _submit,
-              child: _isSaving
+              onPressed: viewModel.isSaving
+                  ? null
+                  : () => _submit(context, viewModel),
+              child: viewModel.isSaving
                   ? const SizedBox.square(
                       dimension: 20,
                       child: CircularProgressIndicator(

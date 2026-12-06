@@ -1,35 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/employees_view_model.dart';
 import 'package:provider/provider.dart';
 
-class EmployeesPage extends StatefulWidget {
+class EmployeesPage extends StatelessWidget {
   const EmployeesPage({super.key});
 
   @override
-  State<EmployeesPage> createState() => _EmployeesPageState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<EmployeesViewModel>(
+      create: (context) => EmployeesViewModel(
+        employeesActions: context.read<EmployeesActions>(),
+      )..loadEmployees(),
+      child: const _EmployeesView(),
+    );
+  }
 }
 
-class _EmployeesPageState extends State<EmployeesPage> {
-  late Future<List<Employee>> _employeesFuture;
+class _EmployeesView extends StatelessWidget {
+  const _EmployeesView();
 
-  @override
-  void initState() {
-    super.initState();
-    _employeesFuture = context.read<EmployeesActions>().getEmployees();
-  }
-
-  Future<void> _reload() async {
-    final future = context.read<EmployeesActions>().getEmployees();
-    setState(() => _employeesFuture = future);
-    try {
-      await future;
-    } catch (_) {
-      // The FutureBuilder displays the error state for the same future.
-    }
-  }
-
-  Future<void> _deleteEmployee(Employee employee) async {
+  Future<void> _deleteEmployee(
+    BuildContext context,
+    EmployeesViewModel viewModel,
+    Employee employee,
+  ) async {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -51,43 +47,37 @@ class _EmployeesPageState extends State<EmployeesPage> {
         ],
       ),
     );
-    if (shouldDelete != true || !mounted) return;
+    if (shouldDelete != true || !context.mounted) return;
 
-    try {
-      await context.read<EmployeesActions>().deleteEmployee(employee.id);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Employee deleted')));
-      await _reload();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete employee: $error')),
-      );
-    }
+    final errorMessage = await viewModel.deleteEmployee(employee);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(errorMessage ?? 'Employee deleted'),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<EmployeesViewModel>();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9FC),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.of(context).pushNamed('/employees/create');
-          if (mounted) _reload();
+          if (context.mounted) await viewModel.loadEmployees();
         },
         icon: const Icon(Icons.person_add_alt_1_rounded),
         label: const Text('Add employee'),
       ),
-      body: FutureBuilder<List<Employee>>(
-        future: _employeesFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
+      body: Builder(
+        builder: (context) {
+          if (viewModel.isLoading && viewModel.employees.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError) {
+          if (viewModel.error != null) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -106,13 +96,13 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      snapshot.error.toString(),
+                      viewModel.error.toString(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF718096)),
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: _reload,
+                      onPressed: viewModel.loadEmployees,
                       child: const Text('Try again'),
                     ),
                   ],
@@ -121,9 +111,9 @@ class _EmployeesPageState extends State<EmployeesPage> {
             );
           }
 
-          final employees = snapshot.data ?? const <Employee>[];
+          final employees = viewModel.employees;
           return RefreshIndicator(
-            onRefresh: _reload,
+            onRefresh: viewModel.loadEmployees,
             child: employees.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -146,13 +136,14 @@ class _EmployeesPageState extends State<EmployeesPage> {
                         const SizedBox(height: 8),
                     itemBuilder: (context, index) => _EmployeeCard(
                       employee: employees[index],
-                      onDelete: () => _deleteEmployee(employees[index]),
+                      onDelete: () =>
+                          _deleteEmployee(context, viewModel, employees[index]),
                       onTap: () async {
                         await Navigator.of(context).pushNamed(
                           '/employees/edit',
                           arguments: employees[index],
                         );
-                        if (mounted) _reload();
+                        if (context.mounted) await viewModel.loadEmployees();
                       },
                     ),
                   ),
@@ -295,4 +286,3 @@ class _EmployeeAvatar extends StatelessWidget {
     );
   }
 }
-

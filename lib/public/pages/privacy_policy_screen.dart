@@ -1,53 +1,50 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_repository.dart';
-import 'package:mobile_app/schema/privacy_policy.dart';
+import 'package:mobile_app/public/viewmodels/privacy_policy_view_model.dart';
 import 'package:mobile_app/widgets/html_renderer.dart';
 import 'package:provider/provider.dart';
 
-class PrivacyPolicyScreen extends StatefulWidget {
+class PrivacyPolicyScreen extends StatelessWidget {
   final bool showAppBar;
   const PrivacyPolicyScreen({super.key, this.showAppBar = false});
 
   @override
-  State<PrivacyPolicyScreen> createState() => _PrivacyPolicyScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<PrivacyPolicyViewModel>(
+      create: (context) => PrivacyPolicyViewModel(
+        invoiceApiRepository: context.read<InvoiceApiRepository>(),
+      )..loadPrivacyPolicy(),
+      child: _PrivacyPolicyView(showAppBar: showAppBar),
+    );
+  }
 }
 
-class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
-  late Future<PrivacyPolicy> _privacyPolicyFuture;
+class _PrivacyPolicyView extends StatelessWidget {
+  const _PrivacyPolicyView({required this.showAppBar});
 
-  @override
-  void initState() {
-    super.initState();
-    _privacyPolicyFuture = context
-        .read<InvoiceApiRepository>()
-        .getPrivacyPolicy();
-  }
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<PrivacyPolicyViewModel>();
+
     return Scaffold(
-      appBar: widget.showAppBar
-          ? AppBar(title: const Text('Privacy Policy'))
-          : null,
-      body: FutureBuilder<PrivacyPolicy>(
-        future: _privacyPolicyFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      appBar: showAppBar ? AppBar(title: const Text('Privacy Policy')) : null,
+      body: Builder(
+        builder: (context) {
+          if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else if (!snapshot.hasData) {
+          }
+          if (viewModel.error != null) {
+            return Center(child: Text('Error: ${viewModel.error}'));
+          }
+          if (viewModel.privacyPolicy == null) {
             return const Center(child: Text('No data found'));
           }
 
-          final privacyPolicy = snapshot.data!;
-          final htmlContent = privacyPolicy.blocks
-              .map((b) => b.innerHTML)
-              .join('');
-
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
-            child: HtmlRenderer(html: htmlContent),
+            child: HtmlRenderer(html: viewModel.htmlContent),
           );
         },
       ),

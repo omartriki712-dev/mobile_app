@@ -1,63 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/app_theme.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/auth/viewmodels/signup_step1_view_model.dart';
 import 'package:provider/provider.dart';
 
-class SignupStep1Form extends StatefulWidget {
+class SignupStep1Form extends StatelessWidget {
   const SignupStep1Form({super.key});
 
   @override
-  State<SignupStep1Form> createState() => _SignupStep1FormState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<SignupStep1ViewModel>(
+      create: (context) =>
+          SignupStep1ViewModel(authService: context.read<AuthService>()),
+      child: const _SignupStep1View(),
+    );
+  }
 }
 
-class _SignupStep1FormState extends State<SignupStep1Form> {
-  final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  bool _isLoading = false;
-  String? _errorMessage;
+class _SignupStep1View extends StatelessWidget {
+  const _SignupStep1View();
 
-  @override
-  void dispose() {
-    _emailController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _continue() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final result = await context.read<AuthService>().signupStep1(
-      _emailController.text.trim(),
-    );
-    if (!mounted) return;
-
-    final status = result['status'] as int? ?? 500;
-    if ((status >= 200 && status < 300) || status == 404) {
-      final responseData = result['data'] as Map<String, dynamic>? ?? {};
-      final nestedData = responseData['data'];
-      final signupData = <String, dynamic>{
-        if (nestedData is Map)
-          ...Map<String, dynamic>.from(nestedData)
-        else
-          ...responseData,
-      };
-      signupData['email'] = _emailController.text.trim();
-      Navigator.pushNamed(context, '/auth/signup/step2', arguments: signupData);
-    } else {
-      setState(() {
-        _errorMessage =
-            result['message']?.toString() ?? 'Unable to check this email.';
-      });
-    }
-
-    if (mounted) setState(() => _isLoading = false);
+  Future<void> _submit(
+    BuildContext context,
+    SignupStep1ViewModel viewModel,
+  ) async {
+    final signupData = await viewModel.submitEmail();
+    if (signupData == null || !context.mounted) return;
+    Navigator.pushNamed(context, '/auth/signup/step2', arguments: signupData);
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<SignupStep1ViewModel>();
+
     return Scaffold(
       backgroundColor: const Color(0xFFE9E9E9),
       body: Center(
@@ -66,7 +41,7 @@ class _SignupStep1FormState extends State<SignupStep1Form> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: Form(
-              key: _formKey,
+              key: viewModel.formKey,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -85,12 +60,15 @@ class _SignupStep1FormState extends State<SignupStep1Form> {
                   ),
                   const SizedBox(height: 28),
                   TextFormField(
-                    controller: _emailController,
-                    enabled: !_isLoading,
+                    controller: viewModel.emailController,
+                    enabled: !viewModel.isLoading,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) => _continue(),
-                    style: const TextStyle(color: AppColors.inputText, fontSize: 16),
+                    onFieldSubmitted: (_) => _submit(context, viewModel),
+                    style: const TextStyle(
+                      color: AppColors.inputText,
+                      fontSize: 16,
+                    ),
                     validator: (value) {
                       final email = value?.trim() ?? '';
                       if (email.isEmpty) return 'Email is required.';
@@ -124,19 +102,23 @@ class _SignupStep1FormState extends State<SignupStep1Form> {
                       ),
                     ),
                   ),
-                  if (_errorMessage != null) ...[
+                  if (viewModel.errorMessage != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      _errorMessage!,
+                      viewModel.errorMessage!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 22),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: _isLoading ? null : _continue,
+                      onPressed: viewModel.isLoading
+                          ? null
+                          : () => _submit(context, viewModel),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.accentBlue,
                         foregroundColor: Colors.white,
@@ -145,7 +127,7 @@ class _SignupStep1FormState extends State<SignupStep1Form> {
                           borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                      child: _isLoading
+                      child: viewModel.isLoading
                           ? const SizedBox(
                               height: 22,
                               width: 22,
@@ -167,7 +149,7 @@ class _SignupStep1FormState extends State<SignupStep1Form> {
                   ),
                   const SizedBox(height: 18),
                   TextButton(
-                    onPressed: _isLoading
+                    onPressed: viewModel.isLoading
                         ? null
                         : () => Navigator.pushReplacementNamed(
                             context,

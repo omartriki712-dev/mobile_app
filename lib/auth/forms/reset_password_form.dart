@@ -1,77 +1,51 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/auth/viewmodels/reset_password_view_model.dart';
 import 'package:provider/provider.dart';
 
-class ResetPasswordForm extends StatefulWidget {
-  @override
-  State<ResetPasswordForm> createState() => _ResetPasswordFormState();
+class ResetPasswordForm extends StatelessWidget {
   const ResetPasswordForm({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<ResetPasswordViewModel>(
+      create: (context) =>
+          ResetPasswordViewModel(authService: context.read<AuthService>()),
+      child: const _ResetPasswordView(),
+    );
+  }
 }
 
-class _ResetPasswordFormState extends State<ResetPasswordForm> {
-  late TextEditingController _emailController;
-  late AuthService _authService;
-  final _form = GlobalKey<FormState>();
-  late String _error = '';
-  late bool _isLoading = false;
+class _ResetPasswordView extends StatelessWidget {
+  const _ResetPasswordView();
 
-  @override
-  void initState() {
-    super.initState();
-    _emailController = TextEditingController();
-    _authService = Provider.of<AuthService>(context, listen: false);
-  }
+  Future<void> _submit(
+    BuildContext context,
+    ResetPasswordViewModel viewModel,
+  ) async {
+    final email = viewModel.emailController.text.trim();
+    final message = await viewModel.sendResetOtp();
+    if (message == null || !context.mounted) return;
 
-  @override
-  void dispose() {
-    _emailController.dispose();
-    super.dispose();
-  }
-
-  void _sendResetOtp() {
-    if (_form.currentState!.validate()) {
-      setState(() {
-        _isLoading = true;
-        _error = '';
-      });
-      _authService
-          .sendOtp(_emailController.text.trim())
-          .then((data) {
-        if (!mounted) return;
-        if (data['status'] == 200) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(data['message'] ?? 'OTP sent successfully'),
-              duration: const Duration(seconds: 2),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pushNamed(
-            context,
-            '/otp_verify',
-            arguments: {'email': _emailController.text.trim()},
-          );
-          _emailController.clear();
-        } else {
-          setState(() {
-            _isLoading = false;
-            _error =
-                data['message'] ?? 'Failed to send OTP. Please try again.';
-          });
-        }
-      })
-          .catchError((error) {
-        if (!mounted) return;
-        setState(() {
-          _isLoading = false;
-          _error = 'An error occurred. Please try again.';
-        });
-      });
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+        backgroundColor: Colors.green,
+      ),
+    );
+    Navigator.pushNamed(
+      context,
+      '/otp_verify',
+      arguments: {'email': email},
+    );
+    viewModel.clearEmail();
   }
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<ResetPasswordViewModel>();
+
     return Scaffold(
       backgroundColor: Colors.grey[200],
       body: Center(
@@ -86,7 +60,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                 borderRadius: BorderRadius.circular(15.0),
               ),
               child: Form(
-                key: _form,
+                key: viewModel.formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -98,7 +72,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    if (_error.isNotEmpty)
+                    if (viewModel.error.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.all(12.0),
                         decoration: BoxDecoration(
@@ -118,7 +92,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                _error,
+                                viewModel.error,
                                 style: TextStyle(
                                   color: Theme.of(
                                     context,
@@ -128,11 +102,7 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _error = '';
-                                });
-                              },
+                              onTap: viewModel.clearError,
                               child: Icon(
                                 Icons.close,
                                 color: Theme.of(context).colorScheme.error,
@@ -142,10 +112,10 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                           ],
                         ),
                       ),
-                    if (_error.isNotEmpty) const SizedBox(height: 20),
+                    if (viewModel.error.isNotEmpty) const SizedBox(height: 20),
                     TextFormField(
-                      controller: _emailController,
-                      enabled: !_isLoading,
+                      controller: viewModel.emailController,
+                      enabled: !viewModel.isLoading,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
                           return 'The Email is required';
@@ -164,9 +134,11 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                     ),
                     const SizedBox(height: 30),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _sendResetOtp,
+                      onPressed: viewModel.isLoading
+                          ? null
+                          : () => _submit(context, viewModel),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _isLoading
+                        backgroundColor: viewModel.isLoading
                             ? Colors.blue.shade300
                             : Colors.blue,
                         minimumSize: const Size(double.infinity, 50),
@@ -174,43 +146,43 @@ class _ResetPasswordFormState extends State<ResetPasswordForm> {
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                       ),
-                      child: _isLoading
-                          ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                              strokeWidth: 2,
-                            ),
-                          ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Sending OTP...',
-                            style: TextStyle(color: Colors.white),
-                          ),
-                        ],
-                      )
+                      child: viewModel.isLoading
+                          ? const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'Sending OTP...',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            )
                           : const Text(
-                        'Send Reset Otp code',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                              'Send Reset Otp code',
+                              style: TextStyle(color: Colors.white),
+                            ),
                     ),
                     const SizedBox(height: 30),
                     TextButton(
-                      onPressed: _isLoading
+                      onPressed: viewModel.isLoading
                           ? null
-                          : () {
-                        Navigator.pushNamed(context, '/login');
-                      },
+                          : () => Navigator.pushNamed(context, '/login'),
                       child: Text(
                         'Back to Sign In',
                         style: TextStyle(
-                          color: _isLoading ? Colors.grey : Colors.black,
+                          color: viewModel.isLoading
+                              ? Colors.grey
+                              : Colors.black,
                         ),
                       ),
                     ),

@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,10 +20,12 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/supplier_api_re
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/statistics/actions/expenses_api_repository.dart';
 import 'package:mobile_app/data/api/leaderboard_api_repository.dart';
 import 'package:mobile_app/data/api/vat_report_api_repository.dart';
+import 'package:mobile_app/public/pages/maintenance_screen.dart';
 import 'package:mobile_app/router.dart';
 import 'package:mobile_app/screens/splash_screen.dart';
 import 'package:mobile_app/services/category_service.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
+import 'package:mobile_app/services/maintenance_service.dart';
 import 'package:mobile_app/services/supplier_service.dart';
 import 'package:mobile_app/services/vat_report_service.dart';
 import 'package:provider/provider.dart';
@@ -32,7 +37,8 @@ late final ApiClient hrApiClient;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: 'assets/.env.mobile');
+  const envFile = kDebugMode ? '.env' : 'assets/.env.mobile';
+  await dotenv.load(fileName: envFile);
 
   // Force light mode status bar
   SystemChrome.setSystemUIOverlayStyle(
@@ -47,16 +53,30 @@ void main() async {
     baseUrl: _requiredEndpoint('BACKEND_QRCODE_SCANNER_URL'),
   );
   hrApiClient = ApiClient(baseUrl: _requiredEndpoint('BACKEND_HR_URL'));
-  final authService = AuthService(
-    baseUrl: _requiredEndpoint('BACKEND_AUTH_URL'),
+  final authUrl = _requiredEndpoint('BACKEND_AUTH_URL');
+  final authService = AuthService(baseUrl: authUrl);
+  final maintenanceService = MaintenanceService(
+    configBaseUrl: MaintenanceService.resolveConfigBaseUrl(
+      explicitConfigUrl: Platform.environment['BACKEND_CONFIG_URL'],
+      fallbackServiceUrl: authUrl,
+    ),
   );
 
   runApp(
-    ChangeNotifierProvider.value(value: authService, child: const MyApp()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthService>.value(value: authService),
+        ChangeNotifierProvider<MaintenanceService>.value(
+          value: maintenanceService,
+        ),
+      ],
+      child: const MyApp(),
+    ),
   );
 
   await Future.wait([
     authService.loadInitialToken(),
+    maintenanceService.checkMaintenanceMode(),
     Future<void>.delayed(const Duration(seconds: 3)),
   ]);
 }
@@ -64,12 +84,13 @@ void main() async {
 String _requiredEndpoint(String key) {
   final value = dotenv.env[key]?.trim();
   final uri = value == null ? null : Uri.tryParse(value);
-  if (uri == null ||
+  if (value == null ||
+      uri == null ||
       (uri.scheme != 'https' && uri.scheme != 'http') ||
       uri.host.isEmpty) {
-    throw StateError('Missing or invalid $key in assets/.env.mobile.');
+    throw StateError('Missing or invalid $key in environment file.');
   }
-  return value!.replaceFirst(RegExp(r'/+$'), '');
+  return value.replaceFirst(RegExp(r'/+$'), '');
 }
 
 class MyApp extends StatelessWidget {
@@ -77,12 +98,26 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthService>(
-      builder: (context, authService, child) {
+    return Consumer2<AuthService, MaintenanceService>(
+      builder: (context, authService, maintenanceService, child) {
         if (authService.isCheckingAuth) {
           return MaterialApp(
             home: const SplashScreen(),
             debugShowCheckedModeBanner: false,
+            theme: _buildTheme(Brightness.light),
+            darkTheme: _buildTheme(Brightness.dark),
+            themeMode: ThemeMode.light,
+          );
+        }
+        if (maintenanceService.isInMaintenance) {
+          return MaterialApp(
+            home: MaintenanceScreen(
+              isChecking: maintenanceService.isChecking,
+              statusMessage: maintenanceService.statusMessage,
+              onRetry: maintenanceService.refreshStatus,
+            ),
+            debugShowCheckedModeBanner: false,
+            title: 'Expense Tracker',
             theme: _buildTheme(Brightness.light),
             darkTheme: _buildTheme(Brightness.dark),
             themeMode: ThemeMode.light,

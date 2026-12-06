@@ -1,62 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/departments_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/departments_view_model.dart';
 import 'package:provider/provider.dart';
 
-class DepartmentsPage extends StatefulWidget {
+class DepartmentsPage extends StatelessWidget {
   const DepartmentsPage({super.key});
 
   @override
-  State<DepartmentsPage> createState() => _DepartmentsPageState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<DepartmentsViewModel>(
+      create: (context) => DepartmentsViewModel(
+        departmentsActions: context.read<DepartmentsActions>(),
+      )..loadDepartments(),
+      child: const _DepartmentsView(),
+    );
+  }
 }
 
-class _DepartmentsPageState extends State<DepartmentsPage> {
-  final _searchController = TextEditingController();
-  late Future<List<Department>> _departmentsFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _departmentsFuture = context.read<DepartmentsActions>().getDepartments();
-    _searchController.addListener(() => setState(() {}));
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _reload() async {
-    final future = context.read<DepartmentsActions>().getDepartments();
-    setState(() => _departmentsFuture = future);
-    try {
-      await future;
-    } catch (_) {
-      // The FutureBuilder displays the error state for the same future.
-    }
-  }
+class _DepartmentsView extends StatelessWidget {
+  const _DepartmentsView();
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = context.watch<DepartmentsViewModel>();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF6F9FC),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.of(context).pushNamed('/departments/create');
-          if (mounted) _reload();
+          if (context.mounted) await viewModel.loadDepartments();
         },
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add department'),
       ),
-      body: FutureBuilder<List<Department>>(
-        future: _departmentsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
+      body: Builder(
+        builder: (context) {
+          if (viewModel.isLoading && viewModel.filteredDepartments.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (snapshot.hasError) {
+          if (viewModel.error != null) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -75,13 +59,13 @@ class _DepartmentsPageState extends State<DepartmentsPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      snapshot.error.toString(),
+                      viewModel.error.toString(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF718096)),
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: _reload,
+                      onPressed: viewModel.loadDepartments,
                       child: const Text('Try again'),
                     ),
                   ],
@@ -90,20 +74,15 @@ class _DepartmentsPageState extends State<DepartmentsPage> {
             );
           }
 
-          final departments = snapshot.data ?? const <Department>[];
-          final query = _searchController.text.trim().toLowerCase();
-          final filteredDepartments = departments
-              .where(
-                (department) => department.name.toLowerCase().contains(query),
-              )
-              .toList();
+          final query = viewModel.query;
+          final filteredDepartments = viewModel.filteredDepartments;
 
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
                 child: TextField(
-                  controller: _searchController,
+                  controller: viewModel.searchController,
                   decoration: InputDecoration(
                     hintText: 'Search departments',
                     prefixIcon: const Icon(Icons.search_rounded),
@@ -111,7 +90,7 @@ class _DepartmentsPageState extends State<DepartmentsPage> {
                         ? null
                         : IconButton(
                             tooltip: 'Clear search',
-                            onPressed: _searchController.clear,
+                            onPressed: viewModel.clearSearch,
                             icon: const Icon(Icons.close_rounded),
                           ),
                     filled: true,
@@ -125,7 +104,7 @@ class _DepartmentsPageState extends State<DepartmentsPage> {
               ),
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: _reload,
+                  onRefresh: viewModel.loadDepartments,
                   child: filteredDepartments.isEmpty
                       ? ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -161,7 +140,9 @@ class _DepartmentsPageState extends State<DepartmentsPage> {
                                 '/departments/edit',
                                 arguments: filteredDepartments[index],
                               );
-                              if (mounted) _reload();
+                              if (context.mounted) {
+                                await viewModel.loadDepartments();
+                              }
                             },
                           ),
                         ),
