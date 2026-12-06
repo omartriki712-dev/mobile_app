@@ -66,7 +66,9 @@ class _EmployeesView extends StatelessWidget {
       backgroundColor: const Color(0xFFF6F9FC),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await Navigator.of(context).pushNamed('/employees/create');
+          await Navigator.of(
+            context,
+          ).pushNamed('/dashboard/plugins/hr/employees/create');
           if (context.mounted) await viewModel.loadEmployees();
         },
         icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -140,7 +142,7 @@ class _EmployeesView extends StatelessWidget {
                           _deleteEmployee(context, viewModel, employees[index]),
                       onTap: () async {
                         await Navigator.of(context).pushNamed(
-                          '/employees/edit',
+                          '/dashboard/plugins/hr/employees/edit',
                           arguments: employees[index],
                         );
                         if (context.mounted) await viewModel.loadEmployees();

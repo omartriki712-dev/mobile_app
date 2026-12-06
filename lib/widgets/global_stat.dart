@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
-import 'package:mobile_app/widgets/stat_card.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/stat_card.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/global_stats_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';

@@ -29,7 +29,9 @@ class _DepartmentsView extends StatelessWidget {
       backgroundColor: const Color(0xFFF6F9FC),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await Navigator.of(context).pushNamed('/departments/create');
+          await Navigator.of(
+            context,
+          ).pushNamed('/dashboard/plugins/hr/departments/create');
           if (context.mounted) await viewModel.loadDepartments();
         },
         icon: const Icon(Icons.add_rounded),
@@ -137,7 +139,7 @@ class _DepartmentsView extends StatelessWidget {
                             department: filteredDepartments[index],
                             onTap: () async {
                               await Navigator.of(context).pushNamed(
-                                '/departments/edit',
+                                '/dashboard/plugins/hr/departments/edit',
                                 arguments: filteredDepartments[index],
                               );
                               if (context.mounted) {

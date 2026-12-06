@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/public/pages/maintenance_screen.dart';
-import 'package:mobile_app/router.dart';
+import 'package:mobile_app/router/public_router.dart';
+import 'package:mobile_app/router/secured_router.dart';
 import 'package:mobile_app/services/maintenance_service.dart';
 import 'package:provider/provider.dart';
 
@@ -128,15 +129,33 @@ void main() {
     expect(find.text('Live App'), findsOneWidget);
   });
 
-  test('AppRouter maps /maintenance in auth and main routes', () {
-    final authRoute = AppRouter.generateAuthRoute(
-      const RouteSettings(name: '/maintenance'),
+  testWidgets('public and secured routers use their maintenance paths', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        key: const ValueKey('public-app'),
+        home: const SizedBox(key: ValueKey('public-root')),
+        onGenerateRoute: PublicRouter.generateRoute,
+      ),
     );
-    final mainRoute = AppRouter.generateMainRoute(
-      const RouteSettings(name: '/maintenance'),
-    );
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('public-root'))),
+    ).pushNamed('/maintenance');
+    await tester.pumpAndSettle();
+    expect(find.byType(MaintenanceScreen), findsOneWidget);
 
-    expect(authRoute, isA<MaterialPageRoute<dynamic>>());
-    expect(mainRoute, isA<MaterialPageRoute<dynamic>>());
+    await tester.pumpWidget(
+      MaterialApp(
+        key: const ValueKey('secured-app'),
+        home: const SizedBox(key: ValueKey('secured-root')),
+        onGenerateRoute: SecuredRouter.generateMainRoute,
+      ),
+    );
+    Navigator.of(
+      tester.element(find.byKey(const ValueKey('secured-root'))),
+    ).pushNamed('/dashboard/maintenance');
+    await tester.pumpAndSettle();
+    expect(find.byType(MaintenanceScreen), findsOneWidget);
   });
 }

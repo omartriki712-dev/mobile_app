@@ -1,7 +1,7 @@
-import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/paginated_post_type_crud_manager.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/schema/expense_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/expense.dart';
+import 'package:mobile_app/data/api/api_client.dart';
+import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
 
 class ExpensesApiRepository extends PaginatedPostTypeCrudManager<Expense> {
   final ApiClient apiClient;

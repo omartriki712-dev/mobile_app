@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/schema/statistics.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:mobile_app/services/supplier_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/supplier_service.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/chart_and_list_skeleton.dart';
 
 class SupplierStats extends StatefulWidget {

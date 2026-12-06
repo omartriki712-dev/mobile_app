@@ -131,7 +131,9 @@ class _InvoiceFormView extends StatelessWidget {
     if (!context.mounted) return;
 
     if (saved) {
-      Navigator.of(context).pushNamed('/list');
+      Navigator.of(
+        context,
+      ).pushNamed('/dashboard/plugins/qrcode-scanner/invoices');
       return;
     }
 
@@ -171,7 +173,9 @@ class _InvoiceFormView extends StatelessWidget {
                     InvoiceCircleButton(
                       icon: Icons.camera_alt,
                       onPressed: () {
-                        Navigator.of(context).pushNamed('/scan');
+                        Navigator.of(
+                          context,
+                        ).pushNamed('/dashboard/plugins/qrcode-scanner/scan');
                       },
                       isPrimary: true,
                     ),

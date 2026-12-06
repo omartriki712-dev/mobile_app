@@ -57,6 +57,7 @@ class InvoiceApiRepository extends PaginatedPostTypeCrudManager<Receipt> {
       hasMore: total == null
           ? result.instances.length == pageSize
           : currentPage * pageSize < total,
+      totals: result.totals,
     );
   }
 

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app/router.dart';
+import 'package:mobile_app/router/secured_router.dart';
 
 // A more robust observer that passes the route object itself.
 class TabNavigatorObserver extends NavigatorObserver {
@@ -42,12 +42,14 @@ class TabNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final navigatorObserver = TabNavigatorObserver(onNavigationChange: onNavigationChange);
+    final navigatorObserver = TabNavigatorObserver(
+      onNavigationChange: onNavigationChange,
+    );
 
     return Navigator(
       key: navigatorKey,
       initialRoute: initialRoute,
-      onGenerateRoute: AppRouter.generateTabRoute,
+      onGenerateRoute: SecuredRouter.generateTabRoute,
       observers: [navigatorObserver],
     );
   }

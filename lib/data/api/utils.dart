@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-export 'query_builder.dart';
+export '../../managers/query_builder.dart';
 
 const FlutterSecureStorage secureStorage = FlutterSecureStorage();
 

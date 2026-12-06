@@ -21,12 +21,13 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/statistics/actions/e
 import 'package:mobile_app/data/api/leaderboard_api_repository.dart';
 import 'package:mobile_app/data/api/vat_report_api_repository.dart';
 import 'package:mobile_app/public/pages/maintenance_screen.dart';
-import 'package:mobile_app/router.dart';
+import 'package:mobile_app/router/public_router.dart';
+import 'package:mobile_app/router/secured_router.dart';
 import 'package:mobile_app/screens/splash_screen.dart';
-import 'package:mobile_app/services/category_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/category_service.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:mobile_app/services/maintenance_service.dart';
-import 'package:mobile_app/services/supplier_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/supplier_service.dart';
 import 'package:mobile_app/services/vat_report_service.dart';
 import 'package:provider/provider.dart';
 
@@ -212,8 +213,8 @@ class MainApp extends StatelessWidget {
         theme: _buildTheme(Brightness.light),
         darkTheme: _buildTheme(Brightness.dark),
         themeMode: ThemeMode.light,
-        initialRoute: '/',
-        onGenerateRoute: AppRouter.generateMainRoute,
+        initialRoute: '/dashboard',
+        onGenerateRoute: SecuredRouter.generateMainRoute,
       ),
     );
   }
@@ -238,7 +239,7 @@ class AuthApp extends StatelessWidget {
         theme: AppTheme.theme,
         themeMode: ThemeMode.light,
         initialRoute: '/onboarding',
-        onGenerateRoute: AppRouter.generateAuthRoute,
+        onGenerateRoute: PublicRouter.generateRoute,
       ),
     );
   }

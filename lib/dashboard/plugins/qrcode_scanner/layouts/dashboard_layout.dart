@@ -1,188 +1,285 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_app/auth/actions/auth_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/viewmodels/dashboard_layout_viewmodel.dart';
+import 'package:mobile_app/services/navigator_service.dart';
+import 'package:mobile_app/widgets/tab_navigation.dart';
+import 'package:provider/provider.dart';
 
 const _dashboardBlue = Color(0xFF0866F5);
 const _dashboardInk = Color(0xFF172B4D);
 const _dashboardMuted = Color(0xFF62748A);
 const _dashboardCanvas = Color(0xFFF7F9FC);
 
-class DashboardLayout extends StatelessWidget {
-  const DashboardLayout({
-    super.key,
-    required this.title,
-    required this.currentRoute,
-    required this.sidebarCollapsed,
-    required this.showEmployerTools,
-    required this.onNavigate,
-    required this.onToggleSidebar,
-    required this.content,
-  });
-
-  final String title;
-  final String currentRoute;
-  final bool sidebarCollapsed;
-  final bool showEmployerTools;
-  final ValueChanged<String> onNavigate;
-  final VoidCallback onToggleSidebar;
-  final Widget content;
+class DashboardLayout extends StatefulWidget {
+  const DashboardLayout({super.key});
 
   static const tabs = <DashboardDestination>[
-    DashboardDestination('Overview', '/expenses', Icons.grid_view_rounded),
-    DashboardDestination('Invoices', '/invoices', Icons.receipt_long_rounded),
-    DashboardDestination('New invoice', '/form', Icons.add_box_rounded),
-    DashboardDestination('Statistics', '/statistics', Icons.bar_chart_rounded),
-    DashboardDestination('Profile', '/profile', Icons.person_outline_rounded),
+    DashboardDestination(
+      'Overview',
+      '/dashboard/plugins/qrcode-scanner/expenses',
+      Icons.grid_view_rounded,
+    ),
+    DashboardDestination(
+      'Invoices',
+      '/dashboard/plugins/qrcode-scanner/invoices',
+      Icons.receipt_long_rounded,
+    ),
+    DashboardDestination(
+      'New invoice',
+      '/dashboard/plugins/qrcode-scanner/form',
+      Icons.add_box_rounded,
+    ),
+    DashboardDestination(
+      'Statistics',
+      '/dashboard/plugins/qrcode-scanner/statistics',
+      Icons.bar_chart_rounded,
+    ),
+    DashboardDestination('Profile', '/dashboard/profile', Icons.person_outline_rounded),
   ];
 
   static const _drawerTabs = <DashboardDestination>[
-    DashboardDestination('Invoices', '/invoices', Icons.receipt_long_rounded),
+    DashboardDestination(
+      'Invoices',
+      '/dashboard/plugins/qrcode-scanner/invoices',
+      Icons.receipt_long_rounded,
+    ),
   ];
 
   static const _tools = <DashboardDestination>[
     DashboardDestination(
       'Suppliers',
-      '/suppliers',
+      '/dashboard/plugins/qrcode-scanner/suppliers',
       Icons.local_shipping_outlined,
     ),
-    DashboardDestination('Categories', '/categories', Icons.category_outlined),
-    DashboardDestination('VAT report', '/vat', Icons.receipt_outlined),
-    DashboardDestination('VAT rate', '/vat-rate', Icons.percent_rounded),
+    DashboardDestination(
+      'Categories',
+      '/dashboard/plugins/qrcode-scanner/categories',
+      Icons.category_outlined,
+    ),
+    DashboardDestination('Charts', '/dashboard/charts', Icons.show_chart_rounded),
+    DashboardDestination(
+      'VAT report',
+      '/dashboard/plugins/qrcode-scanner/vat',
+      Icons.receipt_outlined,
+    ),
+    DashboardDestination(
+      'VAT rate',
+      '/dashboard/plugins/qrcode-scanner/vat-rate',
+      Icons.percent_rounded,
+    ),
     DashboardDestination(
       'Leaderboard',
-      '/leaderboard',
+      '/dashboard/leaderboard',
       Icons.leaderboard_outlined,
     ),
   ];
 
   static const _employerTools = <DashboardDestination>[
-    DashboardDestination('Employees', '/employees', Icons.groups_outlined),
+    DashboardDestination(
+      'Employees',
+      '/dashboard/plugins/hr/employees',
+      Icons.groups_outlined,
+    ),
     DashboardDestination(
       'Departments',
-      '/departments',
+      '/dashboard/plugins/hr/departments',
       Icons.apartment_outlined,
     ),
   ];
 
   static const titles = <String, String>{
-    '/expenses': 'Overview',
-    '/invoices': 'Invoices',
-    '/form': 'New invoice',
-    '/dashboard/plugins/qrcode_scanner/invoice/employee': 'New invoice',
-    '/dashboard/plugins/qrcode_scanner/invoice/employer': 'New invoice',
-    '/statistics': 'Statistics',
-    '/employees': 'Employees',
-    '/employees/create': 'Add employee',
-    '/employees/edit': 'Edit employee',
-    '/departments': 'Departments',
-    '/departments/create': 'Add department',
-    '/departments/edit': 'Edit department',
-    '/profile': 'Profile',
-    '/suppliers': 'Suppliers',
-    '/categories': 'Categories',
-    '/vat': 'VAT report',
-    '/vat-rate': 'VAT rate analysis',
-    '/leaderboard': 'Leaderboard',
-    '/privacy-policy': 'Privacy Policy',
-    '/maintenance': 'Maintenance',
+    '/dashboard/plugins/qrcode-scanner/expenses': 'Overview',
+    '/dashboard/plugins/qrcode-scanner/invoices': 'Invoices',
+    '/dashboard/plugins/qrcode-scanner/form': 'New invoice',
+    '/dashboard/plugins/qrcode-scanner/invoice/employee': 'New invoice',
+    '/dashboard/plugins/qrcode-scanner/invoice/employer': 'New invoice',
+    '/dashboard/plugins/qrcode-scanner/statistics': 'Statistics',
+    '/dashboard/charts': 'Chart gallery',
+    '/dashboard/plugins/hr/employees': 'Employees',
+    '/dashboard/plugins/hr/employees/create': 'Add employee',
+    '/dashboard/plugins/hr/employees/edit': 'Edit employee',
+    '/dashboard/plugins/hr/departments': 'Departments',
+    '/dashboard/plugins/hr/departments/create': 'Add department',
+    '/dashboard/plugins/hr/departments/edit': 'Edit department',
+    '/dashboard/profile': 'Profile',
+    '/dashboard/plugins/qrcode-scanner/suppliers': 'Suppliers',
+    '/dashboard/plugins/qrcode-scanner/categories': 'Categories',
+    '/dashboard/plugins/qrcode-scanner/vat': 'VAT report',
+    '/dashboard/plugins/qrcode-scanner/vat-rate': 'VAT rate analysis',
+    '/dashboard/leaderboard': 'Leaderboard',
+    '/dashboard/privacy-policy': 'Privacy Policy',
+    '/dashboard/maintenance': 'Maintenance',
   };
 
   static const _bottomNavItems = <DashboardBottomNavItem>[
     DashboardBottomNavItem(
       label: 'Dashboard',
-      route: '/expenses',
+      route: '/dashboard/plugins/qrcode-scanner/expenses',
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
     ),
     DashboardBottomNavItem(
       label: 'Add Invoice',
-      route: '/form',
+      route: '/dashboard/plugins/qrcode-scanner/form',
       icon: Icons.note_add_outlined,
       activeIcon: Icons.note_add_rounded,
     ),
     DashboardBottomNavItem(
       label: 'Statistics',
-      route: '/statistics',
+      route: '/dashboard/plugins/qrcode-scanner/statistics',
       icon: Icons.pie_chart_outline_rounded,
       activeIcon: Icons.pie_chart_rounded,
     ),
     DashboardBottomNavItem(
       label: 'Settings',
-      route: '/profile',
+      route: '/dashboard/profile',
       icon: Icons.settings_outlined,
       activeIcon: Icons.settings_rounded,
     ),
   ];
 
   @override
+  State<DashboardLayout> createState() => _DashboardLayoutState();
+}
+
+class _DashboardLayoutState extends State<DashboardLayout> {
+  late final DashboardLayoutViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = DashboardLayoutViewModel(
+      authService: context.read<AuthService>(),
+      tabRoutes: DashboardLayout.tabs.map((tab) => tab.route).toList(),
+      routeTitles: DashboardLayout.titles,
+    )..loadUserRole();
+  }
+
+  void _navigate(String routeName) {
+    if (routeName == '/dashboard/plugins/qrcode-scanner/scan') {
+      Navigator.of(context).pushNamed(routeName);
+      return;
+    }
+
+    final tabIndex = DashboardLayout.tabs.indexWhere(
+      (tab) => tab.route == routeName,
+    );
+    if (tabIndex >= 0) {
+      _selectTab(tabIndex);
+      return;
+    }
+
+    NavigatorService.tabNavigatorKey.currentState?.pushNamed(routeName);
+  }
+
+  void _selectTab(int index) {
+    final route = _viewModel.selectTab(index);
+    if (route == null) return;
+    NavigatorService.tabNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+      route,
+      (route) => false,
+    );
+  }
+
+  void _onNavigationChange(Route<dynamic>? route) {
+    final routeName = route?.settings.name;
+    if (routeName == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _viewModel.updateNavigation(routeName);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 760;
-        return Scaffold(
-          backgroundColor: _dashboardCanvas,
-          // Sidebar is a swipeable Drawer backed by DashboardSidebar.
-          drawer: Drawer(
-            width: 220,
-            backgroundColor: _dashboardBlue,
-            child: DashboardSidebar(
-              currentRoute: currentRoute,
-              collapsed: false,
-              inDrawer: true,
-              showEmployerTools: showEmployerTools,
-              tabs: _drawerTabs,
-              tools: _tools,
-              employerTools: _employerTools,
-              onNavigate: onNavigate,
+    return AnimatedBuilder(
+      animation: _viewModel,
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 760;
+          final currentRoute = _viewModel.currentRoute;
+
+          return Scaffold(
+            backgroundColor: _dashboardCanvas,
+            drawer: Drawer(
+              width: 220,
+              backgroundColor: _dashboardBlue,
+              child: DashboardSidebar(
+                currentRoute: currentRoute,
+                collapsed: false,
+                inDrawer: true,
+                showEmployerTools: _viewModel.showEmployerTools,
+                tabs: DashboardLayout._drawerTabs,
+                tools: DashboardLayout._tools,
+                employerTools: DashboardLayout._employerTools,
+                onNavigate: _navigate,
+              ),
             ),
-          ),
-          bottomNavigationBar: isWide
-              ? null
-              : DashboardBottomNavBar(
-                  items: _bottomNavItems,
-                  currentRoute: currentRoute,
-                  onNavigate: onNavigate,
-                ),
-          body: Column(
-            children: [
-              const DashboardHeader(),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    top: isWide ? 22 : 0,
-                    bottom: isWide ? 18 : 0,
+            bottomNavigationBar: isWide
+                ? null
+                : DashboardBottomNavBar(
+                    items: DashboardLayout._bottomNavItems,
+                    currentRoute: currentRoute,
+                    onNavigate: _navigate,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (isWide) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Text(
-                            title,
-                            style: const TextStyle(
-                              color: _dashboardInk,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
+            body: Column(
+              children: [
+                const DashboardHeader(),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: isWide ? 22 : 0,
+                      bottom: isWide ? 18 : 0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (isWide) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Text(
+                              _viewModel.title,
+                              style: const TextStyle(
+                                color: _dashboardInk,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+                        Expanded(
+                          child: ColoredBox(
+                            color: Colors.white,
+                            child: TabNavigation(
+                              navigatorKey: NavigatorService.tabNavigatorKey,
+                              initialRoute:
+                                  DashboardLayout.tabs[_viewModel.selectedIndex]
+                                      .route,
+                              onNavigationChange: _onNavigationChange,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 18),
                       ],
-                      Expanded(
-                        child: ColoredBox(color: Colors.white, child: content),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    super.dispose();
   }
 }
 
-/// Top header bar extracted from DashboardScreen into dashboard_layout.dart.
+/// Top header bar for the dashboard shell.
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
     super.key,
@@ -234,7 +331,7 @@ class DashboardHeader extends StatelessWidget {
   }
 }
 
-/// Navigation sidebar extracted from DashboardScreen into dashboard_layout.dart.
+/// Navigation sidebar for dashboard destinations.
 class DashboardSidebar extends StatelessWidget {
   const DashboardSidebar({
     super.key,
@@ -323,14 +420,14 @@ class DashboardSidebar extends StatelessWidget {
           _buildNavItem(
             const DashboardDestination(
               'Scan receipt',
-              '/dashboard/scan',
+              '/dashboard/plugins/qrcode-scanner/scan',
               Icons.qr_code_scanner_rounded,
             ),
           ),
           _buildNavItem(
             const DashboardDestination(
               'Privacy Policy',
-              '/privacy-policy',
+              '/dashboard/privacy-policy',
               Icons.privacy_tip_outlined,
             ),
           ),

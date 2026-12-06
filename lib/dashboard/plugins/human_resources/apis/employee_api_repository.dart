@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee_create_request.dart';
 import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/paginated_post_type_crud_manager.dart';
+import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
 
 class EmployeeApiRepository extends PaginatedPostTypeCrudManager<Employee> {
   EmployeeApiRepository(ApiClient apiClient)
