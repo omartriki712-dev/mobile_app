@@ -6,7 +6,7 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart'
 import 'package:mobile_app/data/api/api_client.dart';
 import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
 import 'package:mobile_app/managers/utils.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/invoice_counts.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/invoice_counts.dart';
 import 'package:mobile_app/schema/privacy_policy.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';

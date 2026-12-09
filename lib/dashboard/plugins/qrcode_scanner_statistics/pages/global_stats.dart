@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/global_stats_skeleton.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/skeletons/global_stats_skeleton.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/actions/statistics_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/year_statistics.dart';
 import 'package:mobile_app/shared/ui/charts/line_chart.dart';
-import 'package:mobile_app/widgets/currency_selection_dialog.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/stat_card.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/currency_selection_dialog.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/components/stat_card.dart';
 import 'package:provider/provider.dart';
 
 const Color _ink = Color(0xFF172B4D);

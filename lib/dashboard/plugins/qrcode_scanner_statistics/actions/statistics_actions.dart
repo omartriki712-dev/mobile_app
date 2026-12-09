@@ -1,5 +1,5 @@
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/apis/statistics_api_repository.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/statistics.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/statistics.dart';
 import 'package:mobile_app/services/network_service.dart';
 
 class StatisticsActions {

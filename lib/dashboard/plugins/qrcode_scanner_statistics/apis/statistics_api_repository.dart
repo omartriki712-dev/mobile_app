@@ -3,7 +3,7 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_rep
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/supplier_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/actions/expenses_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/year_statistics.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/statistics.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/statistics.dart';
 
 /// Coordinates the existing domain repositories for statistics queries.
 class StatisticsApiRepository {

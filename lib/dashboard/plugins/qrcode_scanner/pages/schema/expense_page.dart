@@ -1,5 +1,5 @@
 import '../../../../../schema/serializer_utils.dart';
-import '../../schema/expense.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/expense.dart';
 
 class ExpensePage {
   final List<Expense> items;

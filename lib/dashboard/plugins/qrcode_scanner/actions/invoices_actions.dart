@@ -1,7 +1,7 @@
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/schema/invoice_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/invoice_counts.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/invoice_counts.dart';
 import 'package:mobile_app/services/network_service.dart';
 
 class InvoicesActions {

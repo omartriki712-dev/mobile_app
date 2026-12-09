@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/components/vat_card.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/components/vat_period_selector.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/vat_report_item.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/vat_report_item.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/view_models/vat_screen_viewmodel.dart';
 import 'package:mobile_app/services/vat_report_service.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/month_year_picker.dart';

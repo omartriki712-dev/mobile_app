@@ -2,7 +2,7 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/supplier.dart
 import 'package:mobile_app/data/api/api_client.dart';
 import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
 import 'package:mobile_app/managers/utils.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/statistics.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/statistics.dart';
 
 class SupplierApiRepository extends PaginatedPostTypeCrudManager<Supplier> {
   SupplierApiRepository(ApiClient api, {super.headersProvider})

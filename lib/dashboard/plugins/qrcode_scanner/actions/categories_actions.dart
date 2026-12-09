@@ -1,5 +1,5 @@
 import '../../../../managers/post_actions/paginated_post_type_crud_manager.dart';
-import '../schema/statistics.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/schema/statistics.dart';
 import '../../../../services/network_service.dart';
 import '../apis/category_api_repository.dart';
 import '../schema/category.dart';

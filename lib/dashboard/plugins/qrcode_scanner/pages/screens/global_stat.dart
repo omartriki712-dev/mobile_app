@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/stat_card.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/global_stats_skeleton.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/components/stat_card.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/skeletons/global_stats_skeleton.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:mobile_app/widgets/currency_selection_dialog.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/currency_selection_dialog.dart';
 
 class GlobalStats extends StatefulWidget {
   final int selectedYear;
