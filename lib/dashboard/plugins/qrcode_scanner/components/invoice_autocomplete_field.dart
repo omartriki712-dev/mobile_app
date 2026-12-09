@@ -6,14 +6,14 @@ class InvoiceAutocompleteField extends StatefulWidget {
     required this.label,
     required this.controller,
     required this.options,
-    required this.onAddRequested,
+    this.onAddRequested,
     this.required = false,
   });
 
   final String label;
   final TextEditingController controller;
   final List<String> options;
-  final VoidCallback onAddRequested;
+  final ValueChanged<String>? onAddRequested;
   final bool required;
 
   @override
@@ -43,11 +43,15 @@ class _InvoiceAutocompleteFieldState extends State<InvoiceAutocompleteField> {
             textEditingController: widget.controller,
             focusNode: _focusNode,
             optionsBuilder: (textEditingValue) {
-              final query = textEditingValue.text.toLowerCase();
+              final query = textEditingValue.text.trim().toLowerCase();
               if (query.isEmpty) return widget.options;
-              return widget.options.where(
-                (option) => option.toLowerCase().contains(query),
-              );
+              final matches = widget.options
+                  .where((option) => option.toLowerCase().contains(query))
+                  .toList();
+              if (matches.isEmpty && widget.onAddRequested != null) {
+                return [textEditingValue.text];
+              }
+              return matches;
             },
             onSelected: (selection) => widget.controller.text = selection,
             displayStringForOption: (option) => option,
@@ -79,12 +83,18 @@ class _InvoiceAutocompleteFieldState extends State<InvoiceAutocompleteField> {
                     ),
                   );
                 },
-            optionsViewBuilder: (context, onSelected, filteredOptions) {
+            optionsViewBuilder: (context, onSelected, _) {
               final query = widget.controller.text.trim();
-              final exactMatch = filteredOptions.any(
-                (option) => option.toLowerCase() == query.toLowerCase(),
-              );
-              final showAddButton = query.isNotEmpty && !exactMatch;
+              final matchingOptions = widget.options
+                  .where(
+                    (option) =>
+                        option.toLowerCase().contains(query.toLowerCase()),
+                  )
+                  .toList();
+              final showAddButton =
+                  query.isNotEmpty &&
+                  matchingOptions.isEmpty &&
+                  widget.onAddRequested != null;
 
               return Align(
                 alignment: Alignment.topLeft,
@@ -94,10 +104,10 @@ class _InvoiceAutocompleteFieldState extends State<InvoiceAutocompleteField> {
                   child: ListView.builder(
                     padding: EdgeInsets.zero,
                     shrinkWrap: true,
-                    itemCount: filteredOptions.length + (showAddButton ? 1 : 0),
+                    itemCount: matchingOptions.length + (showAddButton ? 1 : 0),
                     itemBuilder: (context, index) {
-                      if (index < filteredOptions.length) {
-                        final option = filteredOptions.elementAt(index);
+                      if (index < matchingOptions.length) {
+                        final option = matchingOptions[index];
                         return ListTile(
                           title: Text(option),
                           onTap: () => onSelected(option),
@@ -116,7 +126,7 @@ class _InvoiceAutocompleteFieldState extends State<InvoiceAutocompleteField> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        onTap: widget.onAddRequested,
+                        onTap: () => widget.onAddRequested!(query),
                       );
                     },
                   ),

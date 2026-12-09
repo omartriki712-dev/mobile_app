@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.dart';
-import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/add_employee_form_view_model.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/view_models/add_employee_form_view_model.dart';
 import 'package:provider/provider.dart';
 
 class AddEmployeeForm extends StatelessWidget {

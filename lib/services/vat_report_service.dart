@@ -1,5 +1,5 @@
-import 'package:mobile_app/data/api/vat_report_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/vat_report_item.dart';
+import 'package:mobile_app/data/api/vat_report_api_repository.dart';
 
 class VatReportService {
   final VatReportApiRepository apiRepo;

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app/auth/viewmodels/reset_password_fields_view_model.dart';
+import 'package:mobile_app/auth/view_models/reset_password_fields_view_model.dart';
 import 'package:provider/provider.dart';
 
 class ResetPasswordFormWidget extends StatelessWidget {

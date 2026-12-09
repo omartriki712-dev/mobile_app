@@ -16,7 +16,7 @@ class DashboardLayout extends StatefulWidget {
   static const tabs = <DashboardDestination>[
     DashboardDestination(
       'Overview',
-      '/dashboard/plugins/qrcode-scanner/expenses',
+      '/dashboard/plugins/qrcode-scanner/overview',
       Icons.grid_view_rounded,
     ),
     DashboardDestination(
@@ -56,7 +56,6 @@ class DashboardLayout extends StatefulWidget {
       '/dashboard/plugins/qrcode-scanner/categories',
       Icons.category_outlined,
     ),
-    DashboardDestination('Charts', '/dashboard/charts', Icons.show_chart_rounded),
     DashboardDestination(
       'VAT report',
       '/dashboard/plugins/qrcode-scanner/vat',
@@ -88,13 +87,13 @@ class DashboardLayout extends StatefulWidget {
   ];
 
   static const titles = <String, String>{
-    '/dashboard/plugins/qrcode-scanner/expenses': 'Overview',
+    '/dashboard/plugins/qrcode-scanner/overview': 'Overview',
+    '/dashboard/plugins/qrcode-scanner/expenses': 'Expenses',
     '/dashboard/plugins/qrcode-scanner/invoices': 'Invoices',
     '/dashboard/plugins/qrcode-scanner/form': 'New invoice',
     '/dashboard/plugins/qrcode-scanner/invoice/employee': 'New invoice',
     '/dashboard/plugins/qrcode-scanner/invoice/employer': 'New invoice',
     '/dashboard/plugins/qrcode-scanner/statistics': 'Statistics',
-    '/dashboard/charts': 'Chart gallery',
     '/dashboard/plugins/hr/employees': 'Employees',
     '/dashboard/plugins/hr/employees/create': 'Add employee',
     '/dashboard/plugins/hr/employees/edit': 'Edit employee',
@@ -114,7 +113,7 @@ class DashboardLayout extends StatefulWidget {
   static const _bottomNavItems = <DashboardBottomNavItem>[
     DashboardBottomNavItem(
       label: 'Dashboard',
-      route: '/dashboard/plugins/qrcode-scanner/expenses',
+      route: '/dashboard/plugins/qrcode-scanner/overview',
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
     ),

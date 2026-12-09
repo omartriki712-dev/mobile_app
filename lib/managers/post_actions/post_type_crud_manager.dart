@@ -1,5 +1,5 @@
+import '../query_builder.dart';
 import 'abstract_post_type_crud_manager.dart';
-import '../../managers/query_builder.dart';
 
 class PostTypeCrudManager<T> extends AbstractPostTypeCrudManager<T> {
   PostTypeCrudManager({

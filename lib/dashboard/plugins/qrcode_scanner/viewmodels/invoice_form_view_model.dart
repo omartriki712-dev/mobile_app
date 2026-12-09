@@ -1,35 +1,45 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/categories_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/suppliers_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/category.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/supplier.dart';
-import 'package:mobile_app/viewmodels/base_view_model.dart';
+import 'package:mobile_app/core/view_models/base_view_model.dart';
 
 class InvoiceFormViewModel extends BaseViewModel {
   InvoiceFormViewModel({
     required InvoicesActions invoicesActions,
     required CategoriesActions categoriesActions,
     required SuppliersActions suppliersActions,
+    required EmployeesActions employeesActions,
     required List<Category> categories,
     required List<Supplier> suppliers,
+    required bool isEmployer,
     Receipt? initialInvoice,
     Map<String, dynamic>? initialData,
   }) : _invoicesActions = invoicesActions,
        _categoriesActions = categoriesActions,
        _suppliersActions = suppliersActions,
+       _employeesActions = employeesActions,
        _categories = List.of(categories),
-       _suppliers = List.of(suppliers) {
+       _suppliers = List.of(suppliers),
+       _isEmployer = isEmployer {
     _initializeFields(initialInvoice, initialData);
     totalController.addListener(_recalculateAmounts);
     vatRateController.addListener(_recalculateAmounts);
+    unawaited(_loadEmployeeOptions());
   }
 
   final InvoicesActions _invoicesActions;
   final CategoriesActions _categoriesActions;
   final SuppliersActions _suppliersActions;
+  final EmployeesActions _employeesActions;
   final List<Category> _categories;
   final List<Supplier> _suppliers;
 
@@ -37,6 +47,7 @@ class InvoiceFormViewModel extends BaseViewModel {
   final controlledInvoiceNumberController = TextEditingController();
   final traderSystemInvoiceNumberController = TextEditingController();
   final dateController = TextEditingController();
+  final employeeController = TextEditingController();
   final supplierController = TextEditingController();
   final netAmountController = TextEditingController();
   final currencyController = TextEditingController();
@@ -52,12 +63,23 @@ class InvoiceFormViewModel extends BaseViewModel {
 
   DateTime? _selectedDate;
   int? _id;
+  int? _pendingEmployeeId;
+  int? _selectedEmployeeId;
   bool _isSaving = false;
+  final bool _isEmployer;
+  bool _isLoadingEmployeeOptions = true;
   String? _saveError;
+  String? _employeeOptionsError;
+  List<Employee> _employees = const [];
 
   DateTime? get selectedDate => _selectedDate;
   List<Category> get categories => List.unmodifiable(_categories);
   List<Supplier> get suppliers => List.unmodifiable(_suppliers);
+  List<Employee> get employees => List.unmodifiable(_employees);
+  int? get selectedEmployeeId => _selectedEmployeeId;
+  bool get isEmployer => _isEmployer;
+  bool get isLoadingEmployeeOptions => _isLoadingEmployeeOptions;
+  String? get employeeOptionsError => _employeeOptionsError;
   bool get isSaving => _isSaving;
   String? get saveError => _saveError;
 
@@ -77,13 +99,49 @@ class InvoiceFormViewModel extends BaseViewModel {
     notifyStateChanged();
   }
 
+  void selectEmployee(Employee employee) {
+    if (!_isEmployer || !_employees.any((item) => item.id == employee.id)) {
+      return;
+    }
+    _selectedEmployeeId = employee.id;
+    employeeController.text = _employeeLabel(employee);
+    notifyStateChanged();
+  }
+
+  void clearEmployeeSelection(String _) {
+    if (_selectedEmployeeId == null) return;
+    _selectedEmployeeId = null;
+    notifyStateChanged();
+  }
+
+  Future<void> _loadEmployeeOptions() async {
+    try {
+      if (!_isEmployer) return;
+
+      _employees = await _employeesActions.getEmployees();
+      if (_pendingEmployeeId != null) {
+        for (final employee in _employees) {
+          if (employee.id == _pendingEmployeeId) {
+            _selectedEmployeeId = employee.id;
+            employeeController.text = _employeeLabel(employee);
+            break;
+          }
+        }
+      }
+    } catch (error) {
+      _employeeOptionsError = error.toString();
+    } finally {
+      _isLoadingEmployeeOptions = false;
+      if (!isDisposed) notifyStateChanged();
+    }
+  }
+
   void _recalculateAmounts() {
     final total = double.tryParse(totalController.text);
     final vatRate = double.tryParse(vatRateController.text.replaceAll('%', ''));
     if (total == null || vatRate == null || vatRate <= -100) return;
 
-    final netAmount =
-        ((total / (1 + vatRate * 0.01)) * 100).truncateToDouble() / 100;
+    final netAmount = ((total / (1 + vatRate * 0.01)) * 100).truncateToDouble() / 100;
     netAmountController.text = netAmount.toStringAsFixed(2);
     vatController.text = (total - netAmount).toStringAsFixed(2);
   }
@@ -91,6 +149,7 @@ class InvoiceFormViewModel extends BaseViewModel {
   void _initializeFields(Receipt? invoice, Map<String, dynamic>? data) {
     if (invoice != null) {
       _id = invoice.id;
+      _pendingEmployeeId = _employeeId(invoice.employee);
       controlledInvoiceNumberController.text =
           invoice.controlledInvoiceNumber ?? '';
       traderSystemInvoiceNumberController.text =
@@ -116,6 +175,9 @@ class InvoiceFormViewModel extends BaseViewModel {
     if (data == null) return;
 
     _id = int.tryParse(data['id']?.toString() ?? '');
+    _pendingEmployeeId = _employeeId(
+      data['employee'] ?? data['employee_id'] ?? data['employeeId'],
+    );
     controlledInvoiceNumberController.text =
         data['controlledInvoiceNumber']?.toString() ??
         data['controlInvoiceNumber']?.toString() ??
@@ -186,6 +248,17 @@ class InvoiceFormViewModel extends BaseViewModel {
     return value?.toString() ?? '';
   }
 
+  int? _employeeId(dynamic value) {
+    if (value is Map) {
+      value = value['id'] ?? value['employee_id'] ?? value['user_id'];
+    }
+    return int.tryParse(value?.toString() ?? '');
+  }
+
+  String _employeeLabel(Employee employee) => employee.fullName.isEmpty
+      ? 'Employee #${employee.id}'
+      : employee.fullName;
+
   Future<bool> addCategory(String name) async {
     final category = await _categoriesActions.createCategory(
       Category(name: name),
@@ -213,6 +286,12 @@ class InvoiceFormViewModel extends BaseViewModel {
     if (_isSaving || !(formKey.currentState?.validate() ?? false)) {
       return false;
     }
+    if (_isEmployer &&
+        !_employees.any((employee) => employee.id == _selectedEmployeeId)) {
+      _saveError = _employeeOptionsError ?? 'Select an employee.';
+      notifyStateChanged();
+      return false;
+    }
 
     _isSaving = true;
     notifyStateChanged();
@@ -234,6 +313,7 @@ class InvoiceFormViewModel extends BaseViewModel {
         netAmount: double.parse(netAmountController.text.trim()),
         currency: currencyController.text.trim(),
         category: Category(name: categoryController.text.trim()),
+        employee: _isEmployer ? {'id': _selectedEmployeeId} : null,
         notes: notesController.text.trim(),
         mPesaReference: mpesaReferenceController.text.trim(),
         paymentMethod: paymentMethodController.text.trim(),
@@ -249,6 +329,8 @@ class InvoiceFormViewModel extends BaseViewModel {
       }
 
       dateController.clear();
+      employeeController.clear();
+      _selectedEmployeeId = null;
       supplierController.clear();
       netAmountController.clear();
       vatRateController.clear();
@@ -273,6 +355,7 @@ class InvoiceFormViewModel extends BaseViewModel {
     controlledInvoiceNumberController.dispose();
     traderSystemInvoiceNumberController.dispose();
     dateController.dispose();
+    employeeController.dispose();
     supplierController.dispose();
     netAmountController.dispose();
     currencyController.dispose();

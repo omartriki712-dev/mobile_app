@@ -85,6 +85,19 @@ class _InvoicesListPageState extends State<InvoicesListPage> {
     return '${format.format(from)} – ${format.format(to)}';
   }
 
+  Future<void> _showFiltersDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => _InvoiceFilters(
+        viewModel: _viewModel,
+        dateRangeLabel: _dateRangeLabel,
+        onPickDateRange: _pickDateRange,
+        onApplyFilters: _viewModel.applyFilters,
+        onClearFilters: _viewModel.clearFilters,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -117,10 +130,7 @@ class _InvoicesListPageState extends State<InvoicesListPage> {
                 if (index == 0) {
                   return _InvoicesListHeader(
                     viewModel: _viewModel,
-                    dateRangeLabel: _dateRangeLabel(),
-                    onPickDateRange: _pickDateRange,
-                    onApplyFilters: _viewModel.applyFilters,
-                    onClearFilters: _viewModel.clearFilters,
+                    onShowFilters: _showFiltersDialog,
                   );
                 }
 
@@ -169,17 +179,11 @@ class _InvoicesListPageState extends State<InvoicesListPage> {
 class _InvoicesListHeader extends StatelessWidget {
   const _InvoicesListHeader({
     required this.viewModel,
-    required this.dateRangeLabel,
-    required this.onPickDateRange,
-    required this.onApplyFilters,
-    required this.onClearFilters,
+    required this.onShowFilters,
   });
 
   final InvoicesScreenViewModel viewModel;
-  final String dateRangeLabel;
-  final VoidCallback onPickDateRange;
-  final Future<void> Function() onApplyFilters;
-  final Future<void> Function() onClearFilters;
+  final VoidCallback onShowFilters;
 
   @override
   Widget build(BuildContext context) {
@@ -201,13 +205,19 @@ class _InvoicesListHeader extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _InvoiceSummary(viewModel: viewModel),
-          const SizedBox(height: 16),
-          _InvoiceFilters(
-            viewModel: viewModel,
-            dateRangeLabel: dateRangeLabel,
-            onPickDateRange: onPickDateRange,
-            onApplyFilters: onApplyFilters,
-            onClearFilters: onClearFilters,
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              key: const ValueKey('invoice-filters-button'),
+              onPressed: onShowFilters,
+              icon: const Icon(Icons.filter_list_rounded),
+              label: Text(
+                viewModel.activeFilters.isEmpty
+                    ? 'Filters'
+                    : 'Filters (${viewModel.activeFilters.length})',
+              ),
+            ),
           ),
         ],
       ),
@@ -325,162 +335,133 @@ class _InvoiceFilters extends StatelessWidget {
   });
 
   final InvoicesScreenViewModel viewModel;
-  final String dateRangeLabel;
+  final String Function() dateRangeLabel;
   final VoidCallback onPickDateRange;
   final Future<void> Function() onApplyFilters;
   final Future<void> Function() onClearFilters;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final fieldWidth = constraints.maxWidth >= 720
-                ? (constraints.maxWidth - 12) / 2
-                : constraints.maxWidth;
-            return Column(
+    return AnimatedBuilder(
+      animation: viewModel,
+      builder: (context, _) => AlertDialog(
+        title: const Text('Invoice filters'),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Filters',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Field(
+                  label: 'Invoice date',
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: onPickDateRange,
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      label: Text(
+                        dateRangeLabel(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    SizedBox(
-                      width: fieldWidth,
-                      child: Field(
-                        label: 'Invoice date',
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: onPickDateRange,
-                            icon: const Icon(Icons.calendar_today_outlined),
-                            label: Text(
-                              dateRangeLabel,
-                              maxLines: 1,
+                Field(
+                  label: 'Category',
+                  child: DropdownButtonFormField<int?>(
+                    initialValue: viewModel.categoryId,
+                    isExpanded: true,
+                    decoration: inputDecoration(),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('All categories'),
+                      ),
+                      for (final category in viewModel.categories)
+                        if (category.id != null)
+                          DropdownMenuItem<int?>(
+                            value: category.id,
+                            child: Text(
+                              category.name,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ),
+                    ],
+                    onChanged: viewModel.setCategoryId,
+                  ),
+                ),
+                Field(
+                  label: 'Supplier',
+                  child: DropdownButtonFormField<int?>(
+                    initialValue: viewModel.supplierId,
+                    isExpanded: true,
+                    decoration: inputDecoration(),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('All suppliers'),
                       ),
-                    ),
-                    SizedBox(
-                      width: fieldWidth,
-                      child: Field(
-                        label: 'Category',
-                        child: DropdownButtonFormField<int?>(
-                          initialValue: viewModel.categoryId,
-                          isExpanded: true,
-                          decoration: inputDecoration(),
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('All categories'),
+                      for (final supplier in viewModel.suppliers)
+                        if (supplier.id != null)
+                          DropdownMenuItem<int?>(
+                            value: supplier.id,
+                            child: Text(
+                              supplier.name,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            for (final category in viewModel.categories)
-                              if (category.id != null)
-                                DropdownMenuItem<int?>(
-                                  value: category.id,
-                                  child: Text(
-                                    category.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                          ],
-                          onChanged: viewModel.setCategoryId,
-                        ),
+                          ),
+                    ],
+                    onChanged: viewModel.setSupplierId,
+                  ),
+                ),
+                Field(
+                  label: 'Currency',
+                  child: DropdownButtonFormField<String?>(
+                    initialValue: viewModel.currency,
+                    isExpanded: true,
+                    decoration: inputDecoration(),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('All currencies'),
                       ),
-                    ),
-                    SizedBox(
-                      width: fieldWidth,
-                      child: Field(
-                        label: 'Supplier',
-                        child: DropdownButtonFormField<int?>(
-                          initialValue: viewModel.supplierId,
-                          isExpanded: true,
-                          decoration: inputDecoration(),
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('All suppliers'),
-                            ),
-                            for (final supplier in viewModel.suppliers)
-                              if (supplier.id != null)
-                                DropdownMenuItem<int?>(
-                                  value: supplier.id,
-                                  child: Text(
-                                    supplier.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                          ],
-                          onChanged: viewModel.setSupplierId,
+                      for (final currency in InvoicesScreenViewModel.currencies)
+                        DropdownMenuItem<String?>(
+                          value: currency,
+                          child: Text(currency),
                         ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: fieldWidth,
-                      child: Field(
-                        label: 'Currency',
-                        child: DropdownButtonFormField<String?>(
-                          initialValue: viewModel.currency,
-                          isExpanded: true,
-                          decoration: inputDecoration(),
-                          items: [
-                            const DropdownMenuItem<String?>(
-                              value: null,
-                              child: Text('All currencies'),
-                            ),
-                            for (final currency
-                                in InvoicesScreenViewModel.currencies)
-                              DropdownMenuItem<String?>(
-                                value: currency,
-                                child: Text(currency),
-                              ),
-                          ],
-                          onChanged: viewModel.setCurrency,
+                    ],
+                    onChanged: viewModel.setCurrency,
+                  ),
+                ),
+                Field(
+                  label: 'Page size',
+                  child: DropdownButtonFormField<int>(
+                    initialValue: viewModel.pageSize,
+                    isExpanded: true,
+                    decoration: inputDecoration(),
+                    items: [
+                      for (final pageSize in InvoicesScreenViewModel.pageSizes)
+                        DropdownMenuItem<int>(
+                          value: pageSize,
+                          child: Text('$pageSize per page'),
                         ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: fieldWidth,
-                      child: Field(
-                        label: 'Page size',
-                        child: DropdownButtonFormField<int>(
-                          initialValue: viewModel.pageSize,
-                          isExpanded: true,
-                          decoration: inputDecoration(),
-                          items: [
-                            for (final pageSize
-                                in InvoicesScreenViewModel.pageSizes)
-                              DropdownMenuItem<int>(
-                                value: pageSize,
-                                child: Text('$pageSize per page'),
-                              ),
-                          ],
-                          onChanged: viewModel.changePageSize,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                    onChanged: viewModel.changePageSize,
+                  ),
                 ),
                 if (viewModel.isLoadingFilterOptions)
                   const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
+                    padding: EdgeInsets.only(top: 8),
                     child: LinearProgressIndicator(),
                   ),
                 if (viewModel.filterOptionsError != null)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Some filter options could not be loaded: '
                       '${viewModel.filterOptionsError}',
@@ -489,24 +470,31 @@ class _InvoiceFilters extends StatelessWidget {
                       ),
                     ),
                   ),
-                Row(
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => onApplyFilters(),
-                      icon: const Icon(Icons.filter_list_rounded),
-                      label: const Text('Apply filters'),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => onClearFilters(),
-                      child: const Text('Clear'),
-                    ),
-                  ],
-                ),
               ],
-            );
-          },
+            ),
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              await onClearFilters();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            child: const Text('Clear'),
+          ),
+          FilledButton.icon(
+            onPressed: () async {
+              await onApplyFilters();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.filter_list_rounded),
+            label: const Text('Apply filters'),
+          ),
+        ],
       ),
     );
   }

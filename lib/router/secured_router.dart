@@ -9,26 +9,23 @@ import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.d
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/layouts/dashboard_layout.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/categories_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/dashboard_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/invoice_employee_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/invoice_employer_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/invoices_list_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/scan_screen.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/statistics/expenses_list_page.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/statistics/vat_rate_analysis_page.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/statistics/vat_screen.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/statistics_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/pages/expenses_list_page.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/pages/statistics_screen.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/pages/vat_rate_analysis_page.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/pages/vat_screen.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/screens/suppliers_screen.dart';
-import 'package:mobile_app/public/pages/maintenance_screen.dart';
-import 'package:mobile_app/public/pages/privacy_policy_screen.dart';
 import 'package:mobile_app/screens/leaderboard.dart';
-import 'package:mobile_app/shared/ui/charts/chart_gallery_screen.dart';
 import 'package:mobile_app/widgets/employer_only_page.dart';
 import 'package:mobile_app/widgets/role_based_page.dart';
 
 class SecuredRouter {
   static final Map<String, WidgetBuilder> _mainRoutes = {
     '/dashboard': (context) => const DashboardLayout(),
-    '/dashboard/maintenance': (context) => const MaintenanceScreen(),
     '/dashboard/plugins/qrcode-scanner/scan': (context) => const ScanScreen(),
     '/dashboard/plugins/qrcode-scanner/invoice/employee': (context) =>
         const InvoiceEmployeePage(),
@@ -37,6 +34,8 @@ class SecuredRouter {
   };
 
   static final Map<String, WidgetBuilder> _tabRoutes = {
+    '/dashboard/plugins/qrcode-scanner/overview': (context) =>
+        const DashboardPage(),
     '/dashboard/plugins/qrcode-scanner/expenses': (context) =>
         const RoleBasedPage(
           employeePage: ExpensesListPage(),
@@ -52,6 +51,15 @@ class SecuredRouter {
             showEmployee: true,
           ),
         ),
+    '/dashboard/plugins/qrcode-scanner/employee/invoices': (context) =>
+        const InvoicesListPage(
+          editRoute: '/dashboard/plugins/qrcode-scanner/invoice/employee',
+        ),
+    '/dashboard/plugins/qrcode-scanner/employer/invoices': (context) =>
+        const InvoicesListPage(
+          editRoute: '/dashboard/plugins/qrcode-scanner/invoice/employer',
+          showEmployee: true,
+        ),
     '/dashboard/plugins/qrcode-scanner/form': (context) => const RoleBasedPage(
       employeePage: InvoiceEmployeePage(),
       employerPage: InvoiceEmployerPage(),
@@ -63,7 +71,6 @@ class SecuredRouter {
         const InvoiceEmployerPage(),
     '/dashboard/plugins/qrcode-scanner/statistics': (context) =>
         const StatisticsScreen(),
-    '/dashboard/charts': (context) => const ChartGalleryScreen(),
     '/dashboard/plugins/hr/employees': (context) =>
         const EmployerOnlyPage(child: EmployeesPage()),
     '/dashboard/plugins/hr/employees/create': (context) =>
@@ -93,10 +100,7 @@ class SecuredRouter {
         const CategoriesScreen(),
     '/dashboard/plugins/qrcode-scanner/suppliers': (context) =>
         const SuppliersScreen(),
-    '/dashboard/leaderboard': (context) => const Leaderboard(),
-    '/dashboard/privacy-policy': (context) =>
-        const PrivacyPolicyScreen(showAppBar: false),
-    '/dashboard/maintenance': (context) => const MaintenanceScreen(),
+    '/dashboard/leaderboard': (context) => const Leaderboard()
   };
 
   static Route<dynamic> generateMainRoute(RouteSettings settings) {
@@ -107,7 +111,7 @@ class SecuredRouter {
   static Route<dynamic> generateTabRoute(RouteSettings settings) {
     final builder =
         _tabRoutes[settings.name] ??
-        _tabRoutes['/dashboard/plugins/qrcode-scanner/expenses']!;
+        _tabRoutes['/dashboard/plugins/qrcode-scanner/overview']!;
     return MaterialPageRoute(builder: builder, settings: settings);
   }
 }

@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/utils.dart';
+import 'package:mobile_app/managers/utils.dart';
 
 typedef EntityDecoder<T> = T Function(Map<String, dynamic> json);
 typedef EntityEncoder<T> = Map<String, dynamic> Function(T entity);

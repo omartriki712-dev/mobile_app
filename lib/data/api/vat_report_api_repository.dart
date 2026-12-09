@@ -1,7 +1,7 @@
-import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/utils.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/vat_report_item.dart';
+import 'package:mobile_app/data/api/api_client.dart';
+import 'package:mobile_app/managers/utils.dart';
 
 class VatReportApiRepository {
   final ApiClient apiClient;

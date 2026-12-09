@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/app_theme.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
-import 'package:mobile_app/auth/viewmodels/signup_step1_view_model.dart';
+import 'package:mobile_app/auth/view_models/signup_step1_view_model.dart';
 import 'package:provider/provider.dart';
 
 class SignupStep1Form extends StatelessWidget {

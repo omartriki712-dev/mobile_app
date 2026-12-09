@@ -1,21 +1,24 @@
 import 'dart:developer' as developer;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/actions/employees_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/categories_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/invoices_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/suppliers_actions.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/invoice_autocomplete_field.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/invoice_circle_button.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/invoice_dropdown_field.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/invoice_employee_autocomplete_field.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/components/invoice_input_field.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/category.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/supplier.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/viewmodels/invoice_form_view_model.dart';
+import 'package:mobile_app/shared/ui/input.dart';
 import 'package:provider/provider.dart';
 
-class InvoiceForm extends StatelessWidget {
-  const InvoiceForm({
+class InvoiceEmployeeForm extends StatelessWidget {
+  const InvoiceEmployeeForm({
     super.key,
     required this.categories,
     required this.suppliers,
@@ -29,16 +32,67 @@ class InvoiceForm extends StatelessWidget {
   final Map<String, dynamic>? initialData;
 
   @override
+  Widget build(BuildContext context) => _InvoiceForm(
+    categories: categories,
+    suppliers: suppliers,
+    initialInvoice: initialInvoice,
+    initialData: initialData,
+    isEmployer: false,
+  );
+}
+
+class InvoiceEmployerForm extends StatelessWidget {
+  const InvoiceEmployerForm({
+    super.key,
+    required this.categories,
+    required this.suppliers,
+    this.initialInvoice,
+    this.initialData,
+  });
+
+  final List<Category> categories;
+  final List<Supplier> suppliers;
+  final Receipt? initialInvoice;
+  final Map<String, dynamic>? initialData;
+
+  @override
+  Widget build(BuildContext context) => _InvoiceForm(
+    categories: categories,
+    suppliers: suppliers,
+    initialInvoice: initialInvoice,
+    initialData: initialData,
+    isEmployer: true,
+  );
+}
+
+class _InvoiceForm extends StatelessWidget {
+  const _InvoiceForm({
+    required this.categories,
+    required this.suppliers,
+    required this.isEmployer,
+    this.initialInvoice,
+    this.initialData,
+  });
+
+  final List<Category> categories;
+  final List<Supplier> suppliers;
+  final Receipt? initialInvoice;
+  final Map<String, dynamic>? initialData;
+  final bool isEmployer;
+
+  @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider<InvoiceFormViewModel>(
       create: (context) => InvoiceFormViewModel(
         invoicesActions: context.read<InvoicesActions>(),
         categoriesActions: context.read<CategoriesActions>(),
         suppliersActions: context.read<SuppliersActions>(),
+        employeesActions: context.read<EmployeesActions>(),
         categories: categories,
         suppliers: suppliers,
         initialInvoice: initialInvoice,
         initialData: initialData,
+        isEmployer: isEmployer,
       ),
       child: const _InvoiceFormView(),
     );
@@ -67,43 +121,17 @@ class _InvoiceFormView extends StatelessWidget {
     BuildContext context,
     InvoiceFormViewModel viewModel, {
     required bool isCategory,
+    required String initialValue,
   }) async {
-    final nameController = TextEditingController();
-    final title = isCategory ? 'Add New Category' : 'Add New Supplier';
-    final label = isCategory ? 'Category Name' : 'Supplier Name';
-    String? result;
-
-    try {
-      result = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: nameController,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: label,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final text = nameController.text.trim();
-                if (text.isNotEmpty) Navigator.pop(context, text);
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      nameController.dispose();
-    }
+    final title = isCategory ? 'Add category' : 'Add supplier';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => _AddInvoiceEntityDialog(
+        title: title,
+        fieldLabel: isCategory ? 'Category name' : 'Supplier name',
+        initialValue: initialValue,
+      ),
+    );
 
     if (result == null || result.isEmpty || !context.mounted) return;
 
@@ -131,9 +159,10 @@ class _InvoiceFormView extends StatelessWidget {
     if (!context.mounted) return;
 
     if (saved) {
-      Navigator.of(
-        context,
-      ).pushNamed('/dashboard/plugins/qrcode-scanner/invoices');
+      final route = viewModel.isEmployer
+          ? '/dashboard/plugins/qrcode-scanner/employer/invoices'
+          : '/dashboard/plugins/qrcode-scanner/employee/invoices';
+      Navigator.of(context).pushNamed(route);
       return;
     }
 
@@ -228,11 +257,6 @@ class _InvoiceFormView extends StatelessWidget {
                             label: 'Vat Rate (%)',
                             controller: viewModel.vatRateController,
                             options: viewModel.vatRateOptions,
-                            onAddRequested: () => _showAddDialog(
-                              context,
-                              viewModel,
-                              isCategory: false,
-                            ),
                             required: true,
                           ),
                         ),
@@ -260,24 +284,60 @@ class _InvoiceFormView extends StatelessWidget {
                       ],
                     ),
                     InvoiceAutocompleteField(
+                      key: const ValueKey('invoice-supplier-autocomplete'),
                       label: 'Supplier',
                       controller: viewModel.supplierController,
                       options: viewModel.suppliers
                           .map((supplier) => supplier.name)
                           .toList(),
-                      onAddRequested: () =>
-                          _showAddDialog(context, viewModel, isCategory: false),
+                      onAddRequested: (value) => _showAddDialog(
+                        context,
+                        viewModel,
+                        isCategory: false,
+                        initialValue: value,
+                      ),
                     ),
                     InvoiceAutocompleteField(
+                      key: const ValueKey('invoice-category-autocomplete'),
                       label: 'Category',
                       controller: viewModel.categoryController,
                       options: viewModel.categories
                           .map((category) => category.name)
                           .toList(),
-                      onAddRequested: () =>
-                          _showAddDialog(context, viewModel, isCategory: true),
+                      onAddRequested: (value) => _showAddDialog(
+                        context,
+                        viewModel,
+                        isCategory: true,
+                        initialValue: value,
+                      ),
                       required: true,
                     ),
+                    if (viewModel.isEmployer) ...[
+                      InvoiceEmployeeAutocompleteField(
+                        controller: viewModel.employeeController,
+                        employees: viewModel.employees,
+                        selectedEmployeeId: viewModel.selectedEmployeeId,
+                        required: true,
+                        onChanged: viewModel.clearEmployeeSelection,
+                        onSelected: viewModel.selectEmployee,
+                      ),
+                      if (viewModel.isLoadingEmployeeOptions)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: LinearProgressIndicator(),
+                        ),
+                      if (viewModel.employeeOptionsError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Could not load employees: '
+                            '${viewModel.employeeOptionsError}',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
                     InvoiceDropdownField(
                       label: 'Payment Method',
                       controller: viewModel.paymentMethodController,
@@ -357,6 +417,63 @@ class _InvoiceFormView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AddInvoiceEntityDialog extends StatefulWidget {
+  const _AddInvoiceEntityDialog({
+    required this.title,
+    required this.fieldLabel,
+    required this.initialValue,
+  });
+
+  final String title;
+  final String fieldLabel;
+  final String initialValue;
+
+  @override
+  State<_AddInvoiceEntityDialog> createState() =>
+      _AddInvoiceEntityDialogState();
+}
+
+class _AddInvoiceEntityDialogState extends State<_AddInvoiceEntityDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Form(
+        key: _formKey,
+        child: InputField(
+          label: widget.fieldLabel,
+          controller: _nameController,
+          required: true,
+          bottomSpacing: 0,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.pop(context, _nameController.text.trim());
+            }
+          },
+          child: Text(widget.title),
+        ),
+      ],
     );
   }
 }

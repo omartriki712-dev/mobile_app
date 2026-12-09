@@ -1,11 +1,11 @@
-import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/paginated_post_type_crud_manager.dart';
-import 'package:mobile_app/data/api/utils.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/supplier.dart';
-import 'package:mobile_app/schema/statistics.dart';
+import 'package:mobile_app/data/api/api_client.dart';
+import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
+import 'package:mobile_app/managers/utils.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/statistics.dart';
 
 class SupplierApiRepository extends PaginatedPostTypeCrudManager<Supplier> {
-  SupplierApiRepository(ApiClient api)
+  SupplierApiRepository(ApiClient api, {super.headersProvider})
     : super(
         api: api,
         baseUrl: '/suppliers',
@@ -61,14 +61,20 @@ class SupplierApiRepository extends PaginatedPostTypeCrudManager<Supplier> {
   Future<List<CategoryOrSupplierExpense>> expenseStatistics({
     Map<String, dynamic>? params,
   }) async {
-    final queryParams = <String, String>{
-      'group_by': 'supplier',
-      ...?params?.map((key, value) => MapEntry(key, value.toString())),
+    final queryParams = <String, dynamic>{
+      'group_by[supplier]': 'id,name',
+      'filter[supplier][isnull]': false,
+      'annotate[total_amount:total_amount]': 'sum',
+      'annotate[net_amount:net_amount]': 'sum',
+      'annotate[vat:vat]': 'sum',
     };
-    final response = await _getRawList(
-      '/expenses_statistics',
-      queryParams,
-    );
+    if (params != null) {
+      for (final entry in params.entries) {
+        final filterPath = entry.key == 'year' ? 'date][year' : entry.key;
+        queryParams['filter[$filterPath]'] = entry.value;
+      }
+    }
+    final response = await _getRawList('/expenses', queryParams);
     return response.map(CategoryOrSupplierExpense.fromJson).toList();
   }
 
@@ -78,13 +84,16 @@ class SupplierApiRepository extends PaginatedPostTypeCrudManager<Supplier> {
   ) async {
     final query = params?.map((key, value) => MapEntry(key, value.toString()));
     final uri = Uri(path: endpoint, queryParameters: query);
-    final response = await api.get(uri.toString(), headers: await getHeaders());
-    if (response is! Iterable) {
+    final response = await api.get(
+      uri.toString(),
+      headers: await headersProvider(),
+    );
+    if (response is! Map || response['instances'] is! Iterable) {
       throw const FormatException(
-        'Expected supplier statistics endpoint to return a list.',
+        'Expected expenses endpoint to return grouped instances.',
       );
     }
-    return response
+    return (response['instances'] as Iterable)
         .map((item) => Map<String, dynamic>.from(item as Map))
         .toList();
   }

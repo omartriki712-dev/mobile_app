@@ -16,7 +16,7 @@ class DashboardLayoutViewModel extends ChangeNotifier {
 
   int _selectedIndex = 0;
   String _title = 'Overview';
-  String _currentRoute = '/dashboard/plugins/qrcode-scanner/expenses';
+  String _currentRoute = '/dashboard/plugins/qrcode-scanner/overview';
   bool _sidebarCollapsed = false;
   bool _showEmployerTools = false;
   bool _disposed = false;

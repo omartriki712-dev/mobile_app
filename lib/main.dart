@@ -17,17 +17,19 @@ import 'package:mobile_app/dashboard/plugins/qrcode_scanner/actions/suppliers_ac
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/category_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_repository.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/supplier_api_repository.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/statistics/actions/expenses_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/category_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/supplier_service.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/actions/expenses_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/actions/statistics_actions.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/apis/statistics_api_repository.dart';
 import 'package:mobile_app/data/api/leaderboard_api_repository.dart';
 import 'package:mobile_app/data/api/vat_report_api_repository.dart';
 import 'package:mobile_app/public/pages/maintenance_screen.dart';
 import 'package:mobile_app/router/public_router.dart';
 import 'package:mobile_app/router/secured_router.dart';
-import 'package:mobile_app/screens/splash_screen.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/category_service.dart';
+import 'package:mobile_app/public/pages/splash_screen.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:mobile_app/services/maintenance_service.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/services/supplier_service.dart';
 import 'package:mobile_app/services/vat_report_service.dart';
 import 'package:provider/provider.dart';
 
@@ -167,6 +169,19 @@ class MainApp extends StatelessWidget {
         Provider<ExpensesApiRepository>(
           create: (_) => ExpensesApiRepository(apiClient: apiClient),
         ),
+        Provider<StatisticsApiRepository>(
+          create: (context) => StatisticsApiRepository(
+            invoices: context.read<InvoiceApiRepository>(),
+            expenses: context.read<ExpensesApiRepository>(),
+            suppliers: context.read<SupplierApiRepository>(),
+            categories: context.read<CategoryApiRepository>(),
+          ),
+        ),
+        Provider<StatisticsActions>(
+          create: (context) => StatisticsActions(
+            apiRepo: context.read<StatisticsApiRepository>(),
+          ),
+        ),
         Provider<LeaderboardApiRepository>(
           create: (_) => LeaderboardApiRepository(apiClient),
         ),
@@ -208,6 +223,7 @@ class MainApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
+        builder: (_, child) => SafeArea(bottom: false, child: child!),
         debugShowCheckedModeBanner: false,
         title: 'Expense Tracker',
         theme: _buildTheme(Brightness.light),

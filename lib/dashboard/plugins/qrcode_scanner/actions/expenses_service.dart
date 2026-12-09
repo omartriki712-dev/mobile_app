@@ -1,5 +1,5 @@
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/schema/expense_page.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/statistics/actions/expenses_api_repository.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/actions/expenses_api_repository.dart';
 
 import '../../../../services/network_service.dart';
 

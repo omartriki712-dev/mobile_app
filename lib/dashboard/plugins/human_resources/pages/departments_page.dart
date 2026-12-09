@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/actions/departments_actions.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.dart';
-import 'package:mobile_app/dashboard/plugins/human_resources/viewmodels/departments_view_model.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/view_models/departments_view_model.dart';
 import 'package:provider/provider.dart';
 
 class DepartmentsPage extends StatelessWidget {
@@ -20,6 +20,41 @@ class DepartmentsPage extends StatelessWidget {
 
 class _DepartmentsView extends StatelessWidget {
   const _DepartmentsView();
+
+  Future<void> _deleteDepartment(
+    BuildContext context,
+    DepartmentsViewModel viewModel,
+    Department department,
+  ) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete department?'),
+        content: Text(
+          'Delete ${department.name}? Employees in this department will also '
+          'be deleted. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (shouldDelete != true || !context.mounted) return;
+
+    final errorMessage = await viewModel.deleteDepartment(department);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(errorMessage ?? 'Department deleted')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +172,11 @@ class _DepartmentsView extends StatelessWidget {
                               const SizedBox(height: 10),
                           itemBuilder: (context, index) => _DepartmentCard(
                             department: filteredDepartments[index],
+                            onDelete: () => _deleteDepartment(
+                              context,
+                              viewModel,
+                              filteredDepartments[index],
+                            ),
                             onTap: () async {
                               await Navigator.of(context).pushNamed(
                                 '/dashboard/plugins/hr/departments/edit',
@@ -159,10 +199,15 @@ class _DepartmentsView extends StatelessWidget {
 }
 
 class _DepartmentCard extends StatelessWidget {
-  const _DepartmentCard({required this.department, required this.onTap});
+  const _DepartmentCard({
+    required this.department,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final Department department;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +265,14 @@ class _DepartmentCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+              IconButton(
+                tooltip: 'Delete department',
+                onPressed: onDelete,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Color(0xFFBF4A4A),
+                ),
+              ),
             ],
           ),
         ),

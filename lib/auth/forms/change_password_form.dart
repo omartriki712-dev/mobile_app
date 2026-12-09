@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
 import 'package:mobile_app/auth/forms/reset_password_form_screen.dart';
-import 'package:mobile_app/auth/viewmodels/change_password_view_model.dart';
+import 'package:mobile_app/auth/view_models/change_password_view_model.dart';
 import 'package:provider/provider.dart';
 
 class ChangePasswordForm extends StatelessWidget {

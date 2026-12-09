@@ -1,8 +1,8 @@
-import '../../../../data/api/paginated_post_type_crud_manager.dart';
-import '../apis/supplier_api_repository.dart';
+import '../../../../managers/post_actions/paginated_post_type_crud_manager.dart';
+import '../schema/statistics.dart';
 import '../../../../services/network_service.dart';
+import '../apis/supplier_api_repository.dart';
 import '../schema/supplier.dart';
-import '../../../../schema/statistics.dart';
 
 class SuppliersActions {
   final SupplierApiRepository apiRepo;

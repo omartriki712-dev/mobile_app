@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
-import 'package:mobile_app/widgets/viewmodels/role_access_view_model.dart';
+import 'package:mobile_app/auth/view_models/role_access_view_model.dart';
 import 'package:provider/provider.dart';
 
 class RoleBasedPage extends StatelessWidget {

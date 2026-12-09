@@ -1,6 +1,6 @@
-import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/post_type_crud_manager.dart';
 import 'package:mobile_app/dashboard/plugins/human_resources/schema/department.dart';
+import 'package:mobile_app/data/api/api_client.dart';
+import 'package:mobile_app/managers/post_actions/post_type_crud_manager.dart';
 
 class DepartmentApiRepository extends PostTypeCrudManager<Department> {
   DepartmentApiRepository(ApiClient apiClient)
@@ -20,6 +20,8 @@ class DepartmentApiRepository extends PostTypeCrudManager<Department> {
 
   Future<Department> updateDepartment(Department department) =>
       update(department.id, department);
+
+  Future<void> deleteDepartment(int departmentId) => delete(departmentId);
 }
 
 Map<String, dynamic> _departmentToJson(Department department) => {

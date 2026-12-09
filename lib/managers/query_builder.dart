@@ -1,5 +1,7 @@
 typedef FilterValue = Object;
 
+const _typeDefaultOperators = {'array': 'in'};
+
 String jsonToFilter(
   Map<String, dynamic>? filters, {
   String defaultOperator = 'eq',
@@ -9,19 +11,27 @@ String jsonToFilter(
 
   for (final entry in filters.entries) {
     final definition = entry.value;
-    var type = _inferType(definition);
-    var operator = defaultOperator;
-    var value = definition;
+    late final String type;
+    late final String? explicitOperator;
+    late final Object? value;
     if (definition is Map && definition.containsKey('value')) {
-      type = definition['type']?.toString() ?? type;
-      operator = definition['operator']?.toString() ?? defaultOperator;
+      final rawValue = definition['value'];
+      final explicitType = definition['type'];
+      type = explicitType is String ? explicitType : _inferType(rawValue);
+      final rawOperator = definition['operator'];
+      explicitOperator = rawOperator is String ? rawOperator : null;
       value = definition['value'];
+    } else {
+      type = _inferType(definition);
+      explicitOperator = null;
+      value = definition;
     }
     if (value == null) {
       throw ArgumentError('Invalid filter value for "${entry.key}".');
     }
-    final formatter = _filterValue(entry.key, type, operator, value);
-    pairs.addAll(formatter);
+    final operator =
+        explicitOperator ?? _typeDefaultOperators[type] ?? defaultOperator;
+    pairs.addAll(_filterValue(entry.key, type, operator, value));
   }
   return pairs.join('&');
 }
@@ -59,18 +69,18 @@ List<String> _filterValue(
   String attribute,
   String type,
   String operator,
-  dynamic value,
+  Object value,
 ) {
   String pair(String op, Object rawValue) =>
-      '${_encode('filter[$attribute][$op]')}=${_encode(rawValue)}';
+      'filter[${_encode(attribute)}][${_encode(op)}]=${_encode(rawValue)}';
 
   switch (type) {
     case 'string':
       if (value is! String) {
-        throw TypeError();
+        throw ArgumentError.value(value, attribute, 'Expected a string.');
       }
       final stringOperators = {
-        'eq': 'eq',
+        'eq': 'exact',
         'ne': 'ne',
         'contains': 'contains',
         'startsWith': 'startswith',
@@ -83,19 +93,28 @@ List<String> _filterValue(
       return [pair(mappedOperator, value)];
     case 'number':
     case 'float':
-      if (value is! num) throw TypeError();
       if (operator == 'between') {
-        final range = _numberRange(value);
+        final range = _numberRange(value, attribute);
         return [pair('between', '${range[0]},${range[1]}')];
       }
+      if (value is! num) {
+        throw ArgumentError.value(value, attribute, 'Expected a number.');
+      }
+      if (operator == 'exact') return [pair('exact', value)];
       if (!const ['eq', 'ne', 'gt', 'gte', 'lt', 'lte'].contains(operator)) {
-        throw ArgumentError('Unsupported number filter operator: $operator');
+        throw ArgumentError(
+          'Unsupported number filter operator "$operator" for "$attribute".',
+        );
       }
       return [pair(operator, value)];
     case 'boolean':
-      if (value is! bool) throw TypeError();
+      if (value is! bool) {
+        throw ArgumentError.value(value, attribute, 'Expected a boolean.');
+      }
       if (operator != 'eq') {
-        throw ArgumentError('Unsupported boolean filter operator: $operator');
+        throw ArgumentError(
+          'Unsupported boolean filter operator "$operator" for "$attribute".',
+        );
       }
       return [pair('eq', value ? 1 : 0)];
     case 'date':
@@ -103,7 +122,11 @@ List<String> _filterValue(
         if (value is! List ||
             value.length != 2 ||
             value.any((item) => item is! String)) {
-          throw TypeError();
+          throw ArgumentError.value(
+            value,
+            attribute,
+            'Expected a two-string date range.',
+          );
         }
         return [
           pair('gte', value[0] as String),
@@ -112,7 +135,10 @@ List<String> _filterValue(
       }
       if (value is! String ||
           !const ['exact', 'gte', 'lte'].contains(operator)) {
-        throw TypeError();
+        throw ArgumentError(
+          'Unsupported date filter value or operator "$operator" '
+          'for "$attribute".',
+        );
       }
       return [pair(operator, value)];
     case 'array':
@@ -120,28 +146,45 @@ List<String> _filterValue(
           value.any(
             (item) => item is! String && item is! num && item is! bool,
           )) {
-        throw TypeError();
+        throw ArgumentError.value(
+          value,
+          attribute,
+          'Expected an array of strings, numbers, or booleans.',
+        );
       }
       if (operator != 'in' && operator != 'notIn') {
-        throw ArgumentError('Unsupported array filter operator: $operator');
+        throw ArgumentError(
+          'Unsupported array filter operator "$operator" for "$attribute".',
+        );
       }
       return [pair(operator == 'notIn' ? 'not_in' : 'in', value.join(','))];
     case 'object_select':
-      if (value is! String && value is! num) throw TypeError();
-      if (operator != 'exact') {
-        throw ArgumentError('Unsupported object selector operator: $operator');
+      if (value is! String && value is! num) {
+        throw ArgumentError.value(
+          value,
+          attribute,
+          'Expected a string or number object selector value.',
+        );
       }
-      final selectedId = value is num ? value : num.tryParse(value);
+      if (operator != 'exact') {
+        throw ArgumentError(
+          'Unsupported object selector operator "$operator" for "$attribute".',
+        );
+      }
+      final selectedId = value is num ? value : num.tryParse(value as String);
       if (selectedId == null) {
         throw ArgumentError('Expected numeric object selector for $attribute.');
       }
       return [pair('exact', selectedId)];
     default:
-      throw ArgumentError('Unsupported filter type: $type');
+      throw ArgumentError(
+        'No filter formatter registered for type "$type" '
+        '(attribute "$attribute").',
+      );
   }
 }
 
-String _inferType(dynamic value) {
+String _inferType(Object? value) {
   if (value is List) return 'array';
   if (value is String && RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(value)) {
     return 'date';
@@ -149,17 +192,16 @@ String _inferType(dynamic value) {
   if (value is bool) return 'boolean';
   if (value is num) return 'number';
   if (value is String) return 'string';
-  if (value is Map) return 'object_select';
   throw ArgumentError('Cannot infer filter type from $value.');
 }
 
-List<num> _numberRange(dynamic value) {
+List<num> _numberRange(Object value, String attribute) {
   if (value is! List ||
       value.length != 2 ||
       value.any((item) => item is! num)) {
-    throw TypeError();
+    throw ArgumentError.value(value, attribute, 'Expected a two-number range.');
   }
   return [value[0] as num, value[1] as num];
 }
 
-String _encode(Object value) => Uri.encodeQueryComponent(value.toString());
+String _encode(Object value) => Uri.encodeComponent(value.toString());

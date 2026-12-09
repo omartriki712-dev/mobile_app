@@ -1,21 +1,22 @@
-import 'package:mobile_app/data/api/api_client.dart';
-import 'package:mobile_app/data/api/paginated_post_type_crud_manager.dart';
-import 'package:mobile_app/data/api/utils.dart';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/pages/schema/invoice_page.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/receipt.dart';
-import 'package:mobile_app/schema/invoice_counts.dart';
+import 'package:mobile_app/data/api/api_client.dart';
+import 'package:mobile_app/managers/post_actions/paginated_post_type_crud_manager.dart';
+import 'package:mobile_app/managers/utils.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner/schema/invoice_counts.dart';
 import 'package:mobile_app/schema/privacy_policy.dart';
-import 'package:dio/dio.dart';
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class InvoiceApiRepository extends PaginatedPostTypeCrudManager<Receipt> {
   final ApiClient apiClient;
   final String _endpoint = '/invoices';
 
-  InvoiceApiRepository({required this.apiClient})
+  InvoiceApiRepository({required this.apiClient, super.headersProvider})
     : super(
         api: apiClient,
         baseUrl: '/invoices',
@@ -123,12 +124,14 @@ class InvoiceApiRepository extends PaginatedPostTypeCrudManager<Receipt> {
     final uri = Uri(path: endpoint, queryParameters: query);
     final response = await apiClient.get(
       uri.toString(),
-      headers: await getHeaders(),
+      headers: await headersProvider(),
     );
-    if (response is! Iterable) {
-      throw FormatException('Expected $endpoint to return a list.');
+    if (response is! Map || response['results'] is! Iterable) {
+      throw FormatException(
+        'Expected $endpoint to return an object containing a results list.',
+      );
     }
-    return response.map((item) {
+    return (response['results'] as Iterable).map((item) {
       final json = Map<String, dynamic>.from(item as Map);
       if (T == InvoiceCountPerDate) {
         return InvoiceCountPerDate.fromJson(json) as T;

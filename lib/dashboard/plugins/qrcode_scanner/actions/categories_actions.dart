@@ -1,8 +1,8 @@
-import '../apis/category_api_repository.dart';
-import '../../../../data/api/paginated_post_type_crud_manager.dart';
+import '../../../../managers/post_actions/paginated_post_type_crud_manager.dart';
+import '../schema/statistics.dart';
 import '../../../../services/network_service.dart';
+import '../apis/category_api_repository.dart';
 import '../schema/category.dart';
-import '../../../../schema/statistics.dart';
 
 class CategoriesActions {
   final CategoryApiRepository apiRepo;

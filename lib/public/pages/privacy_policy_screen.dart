@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/apis/invoice_api_repository.dart';
-import 'package:mobile_app/public/viewmodels/privacy_policy_view_model.dart';
+import 'package:mobile_app/public/view_models/privacy_policy_view_model.dart';
 import 'package:mobile_app/widgets/html_renderer.dart';
 import 'package:provider/provider.dart';
 

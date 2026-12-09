@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
-import 'package:mobile_app/auth/viewmodels/profile_view_model.dart';
+import 'package:mobile_app/auth/view_models/profile_view_model.dart';
 import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/profile_skeleton.dart';
 import 'package:provider/provider.dart';
 

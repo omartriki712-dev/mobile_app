@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app/public/viewmodels/maintenance_view_model.dart';
+import 'package:mobile_app/public/view_models/maintenance_view_model.dart';
 import 'package:mobile_app/services/maintenance_service.dart';
 import 'package:provider/provider.dart';
 

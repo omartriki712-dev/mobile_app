@@ -1,6 +1,6 @@
-import 'package:mobile_app/schema/leaderboard_user.dart';
+import 'package:mobile_app/dashboard/plugins/human_resources/schema/employee.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
-import 'package:mobile_app/viewmodels/base_view_model.dart';
+import 'package:mobile_app/core/view_models/base_view_model.dart';
 
 /// ViewModel loading and formatting ranked leaderboard entries.
 class LeaderboardViewModel extends BaseViewModel {
@@ -11,11 +11,11 @@ class LeaderboardViewModel extends BaseViewModel {
 
   bool _isLoading = true;
   String? _errorMessage;
-  List<LeaderboardUser> _users = const [];
+  List<Employee> _users = const [];
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-  List<LeaderboardUser> get users => _users;
+  List<Employee> get users => _users;
 
   Future<void> loadLeaderboard() async {
     _isLoading = true;

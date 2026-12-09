@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_app/auth/actions/auth_service.dart';
-import 'package:mobile_app/auth/viewmodels/otp_verification_view_model.dart';
+import 'package:mobile_app/auth/view_models/otp_verification_view_model.dart';
 import 'package:provider/provider.dart';
 
 class OtpVerificationForm extends StatelessWidget {

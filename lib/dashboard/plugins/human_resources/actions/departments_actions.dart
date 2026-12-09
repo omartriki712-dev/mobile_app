@@ -20,4 +20,7 @@ class DepartmentsActions {
 
   Future<Department> createDepartment(String name) =>
       apiRepository.createDepartment(name);
+
+  Future<void> deleteDepartment(int departmentId) =>
+      apiRepository.deleteDepartment(departmentId);
 }

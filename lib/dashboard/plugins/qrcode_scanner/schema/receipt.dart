@@ -107,6 +107,7 @@ class Receipt {
       'currency': currency,
       'vat': vat,
       'category': category.toJson(),
+      if (employee != null) 'employee': employee,
       'mpesa_reference': mPesaReference,
       'notes': notes,
       'payment_method': paymentMethod,

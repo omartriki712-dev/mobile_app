@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_app/dashboard/plugins/qrcode_scanner/skeletons/leaderboard_skeleton.dart';
+import 'package:mobile_app/dashboard/plugins/qrcode_scanner_statistics/skeletons/leaderboard_skeleton.dart';
 import 'package:mobile_app/screens/viewmodels/leaderboard_view_model.dart';
 import 'package:mobile_app/services/leaderboard_service.dart';
 import 'package:provider/provider.dart';
@@ -50,13 +50,13 @@ class _LeaderboardView extends StatelessWidget {
                     final user = users[index];
                     return _buildLeaderboardItem(
                       rank: viewModel.rankLabel(index + 1),
-                      name: '${user.firstname} ${user.lastname}',
+                      name: user.fullName,
                       metric: 'Most Receipts Entered',
-                      value: user.totalScans.toString(),
+                      value: (user.totalScans > 0 ? user.totalScans : user.invoiceCount).toString(),
                       avatarUrl:
                           user.imageUrl ??
-                          'https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}',
-                      totalScans: user.totalScans.toString(),
+                          'https://ui-avatars.com/api/?name=${user.firstName}+${user.lastName}',
+                      totalScans: (user.totalScans > 0 ? user.totalScans : user.invoiceCount).toString(),
                       totalNetScanned: '\$${user.totalNet.toStringAsFixed(2)}',
                       totalVat: '\$${user.totalVat.toStringAsFixed(2)}',
                     );
